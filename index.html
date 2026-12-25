@@ -420,6 +420,30 @@ input,select,textarea{border-radius:15px}
   .saveBar{border-radius:22px}
 }
 @media (prefers-reduced-motion:reduce){.btn:active,.chip:active,.catcard:active,.calDay:active{transform:none}}
+
+/* ===== v6 glass + motion ===== */
+html{scroll-behavior:smooth}
+body{background:linear-gradient(180deg,#eaf2f7 0%,var(--bg) 340px)}
+:root[data-theme="dark"] body{background:linear-gradient(180deg,#131a14 0%,var(--bg) 340px)}
+.card{background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 10px 34px rgba(18,28,36,.07),inset 0 1px 0 rgba(255,255,255,.55)}
+:root[data-theme="dark"] .card{box-shadow:0 10px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+.tabs{background:color-mix(in srgb,var(--card) 72%,transparent);backdrop-filter:blur(26px) saturate(1.7);-webkit-backdrop-filter:blur(26px) saturate(1.7);border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.tab{font-size:12.5px}
+.tab svg{width:31px;height:31px;stroke-width:2.1}
+.iconBtn{width:52px;height:52px;font-size:22px;border-radius:18px;background:color-mix(in srgb,var(--card) 75%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.brandmark{width:46px;height:46px;border-radius:15px}
+.brandmark svg{width:29px;height:29px}
+.chip{font-size:15px;padding:11px 17px}
+.stat .value{font-size:27px}
+.catDot{width:13px;height:13px}
+details.ex>summary,details.aboutCard>summary{transition:background .2s var(--ease)}
+section,.card{scroll-margin-top:18px}
+.tabPage{animation:panelIn .38s var(--ease)}
+@keyframes panelIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ringBox svg{width:92px;height:92px}
+@media(max-width:640px){.tab{min-height:62px}.tab svg{width:32px;height:32px}.ringBox svg{width:84px;height:84px}}
+@media (prefers-reduced-motion:reduce){.tabPage{animation:none}html{scroll-behavior:auto}}
+@media (prefers-reduced-transparency:reduce){.card,.tabs,.iconBtn{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style>
 </head>
 <body>
@@ -1075,7 +1099,7 @@ function renderAbout(){
   $("#aboutSection").innerHTML=`<details class="card aboutCard" ${aboutOpen?"open":""}>
     <summary><span><b style="font-size:17px">About you</b> <span class="chev">›</span><br><span class="small muted">${p.age&&p.weightKg?`${esc(p.age)} yrs · ${esc(p.weightKg)} kg · percentiles on`:"Add age + weight for percentiles"}</span></span>
     <span class="pill">${p.age&&p.weightKg?"Percentiles on":"Set up"}</span></summary>
-    <div class="aboutBody"><p class="sub" style="margin:0">Used for age/bodyweight percentile estimates and AI planning. Saved to <b>gym-data.json</b> in your repo, so it follows you across devices. Stored in your private gym-data repo.</p>
+    <div class="aboutBody"><p class="sub" style="margin:0">Used for age/bodyweight percentile estimates and AI planning. Ethnicity is shared with the AI as context only — it does not change the percentile maths, as there is no validated ethnicity adjustment for strength standards. Saved to <b>gym-data.json</b> in your repo, so it follows you across devices. Stored in your private gym-data repo.</p>
     <div class="profileGrid" style="margin-top:14px">
       <div><label>Name</label><input id="profileName" value="${esc(p.name||"")}" placeholder="Your name"></div>
       <div><label>Age</label><input id="profileAge" type="number" min="10" max="100" value="${esc(p.age||"")}" placeholder="e.g. 35"></div>
@@ -1086,6 +1110,8 @@ function renderAbout(){
       <div><label>Training years</label><input id="profileYears" type="number" step="0.5" min="0" max="60" value="${esc(p.trainingYears||"")}" placeholder="e.g. 2"></div>
       <div><label>Days / week</label><input id="profileDays" type="number" min="1" max="7" value="${esc(p.daysPerWeek||4)}"></div>
       <div><label>Minutes / session</label><input id="profileMinutes" type="number" min="20" max="180" value="${esc(p.sessionMinutes||60)}"></div>
+      <div><label>Ethnicity</label><input id="profileEthnicity" list="ethnicityList" value="${esc(p.ethnicity||"")}" placeholder="e.g. South Asian">
+      <datalist id="ethnicityList"><option value="South Asian"></option><option value="East Asian"></option><option value="Southeast Asian"></option><option value="White / European"></option><option value="Black / African"></option><option value="Hispanic / Latino"></option><option value="Middle Eastern"></option><option value="Mixed"></option><option value="Prefer not to say"></option></datalist></div>
       <div><label>Goal</label><input id="profileGoal" value="${esc(p.goal||"")}" placeholder="Build strength…"></div>
     </div>
     <div class="row" style="margin-top:12px"><button class="btn" id="saveProfile" type="button">Save About you</button>
@@ -1094,7 +1120,7 @@ function renderAbout(){
   $("#saveProfile").onclick=async()=>{
     gymData.profile={name:$("#profileName").value.trim(),age:+$("#profileAge").value||"",sex:$("#profileSex").value,
       weightKg:+$("#profileWeight").value||"",heightCm:+$("#profileHeight").value||"",trainingYears:+$("#profileYears").value||"",
-      daysPerWeek:+$("#profileDays").value||4,sessionMinutes:+$("#profileMinutes").value||60,goal:$("#profileGoal").value.trim()};
+      daysPerWeek:+$("#profileDays").value||4,sessionMinutes:+$("#profileMinutes").value||60,goal:$("#profileGoal").value.trim(),ethnicity:$("#profileEthnicity").value.trim()};
     await saveGymData("Update gym profile"); renderAll();
   };
 }
@@ -1542,6 +1568,7 @@ Return ONLY valid JSON (no markdown fences) with exactly this shape:
 {"verdict":"2 concise lines","progressing":["..."],"lagging":["..."],"categoryNotes":[{"category":"chest","percentile":0,"assessment":"what this percentile means and the limiting factor","action":"specific next step"}],"next4Weeks":["..."],"consistencyFix":"one practical fix","plan7Day":[{"day":"Day 1","focus":"Upper strength","exercises":[{"name":"...","category":"chest","sets":3,"reps":10,"weightLbs":0,"note":"..."}]},{"day":"Day 2","focus":"Rest / walk","exercises":[]}],"recommendedWorkout":{"title":"Next session","focus":"...","estimatedMinutes":55,"rationale":"why these exercises, based on freshness, lagging categories and recent history","exercises":[{"name":"...","category":"chest","sets":3,"reps":10,"weightLbs":0,"note":"..."}]}}
 
 Rules:
+- recommendedWorkout must be the same session as the first training day of plan7Day (same exercises and weights), so the plan and the next-workout card never disagree.
 - Exactly 7 entries in plan7Day, with ${gymData.profile.daysPerWeek||4} training days and rest/active-recovery days between them.
 - Each training day: maximum 8 exercises, 3 sets each, about 10 reps, fits ${gymData.profile.sessionMinutes||60} minutes.
 - Include a realistic weightLbs for every weighted exercise, based on my current 3x10-equivalent values: progress about 2.5% where I am progressing, repeat where stale, reduce slightly where declining. Use 0 only for bodyweight work.
