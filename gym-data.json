@@ -7,9 +7,9 @@
     "weightKg": 73,
     "heightCm": 176,
     "trainingYears": 1,
+    "goal": "Build strength and consistency",
     "daysPerWeek": 4,
-    "sessionMinutes": 45,
-    "goal": "Build strength and consistency"
+    "sessionMinutes": 45
   },
   "reviews": [],
   "latestRecommendation": {
@@ -86,5 +86,5 @@
       }
     ]
   },
-  "updatedAt": "2026-12-25T12:38:04.668Z"
+  "updatedAt": "2026-12-25T12:46:08.641Z"
 }
