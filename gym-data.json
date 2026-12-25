@@ -1,17 +1,17 @@
 {
-    "latestRecommendation": null,
-    "profile": {
-        "age": "",
-        "daysPerWeek": 4,
-        "goal": "Build strength and consistency",
-        "heightCm": "",
-        "name": "",
-        "sessionMinutes": 60,
-        "sex": "male",
-        "trainingYears": "",
-        "weightKg": ""
-    },
-    "reviews": [],
-    "updatedAt": null,
-    "version": 1
+  "version": 1,
+  "profile": {
+    "name": "Ankit",
+    "age": 36,
+    "sex": "male",
+    "weightKg": 73,
+    "heightCm": 176,
+    "trainingYears": 1,
+    "daysPerWeek": 4,
+    "sessionMinutes": 45,
+    "goal": "Build strength and consistency"
+  },
+  "reviews": [],
+  "latestRecommendation": null,
+  "updatedAt": "2026-12-25T12:36:49.021Z"
 }
