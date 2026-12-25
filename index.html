@@ -6,6 +6,12 @@
 <title>Muse Gym Tracker</title>
 <meta name="description" content="Strength progress, consistency and workout logging from exercise.csv">
 <meta name="theme-color" content="#151711">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gym Tracker">
 <script>try{var th=localStorage.getItem("gym-theme");if(th)document.documentElement.dataset.theme=th}catch(e){}</script>
 <style>
 /* Muse Gym Tracker — "chalk, iron, signal"
@@ -294,6 +300,37 @@ section.tabPage{animation:pageIn .32s var(--ease) both}
 .lockBrand{display:flex;align-items:center;gap:10px;margin-bottom:16px}
 .showPw{margin-top:8px;background:none;border:0;color:var(--accent-strong);font-weight:750;min-height:44px;padding:8px 2px}
 @media (prefers-reduced-transparency:reduce){.saveBar{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* ===== v3 iOS app layer ===== */
+html{-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:650;padding:8px 6px 6px}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:640px){
+  .wrap{padding:calc(14px + env(safe-area-inset-top)) 14px calc(104px + env(safe-area-inset-bottom))}
+  header.top{align-items:flex-start}
+  h1{font-size:34px;letter-spacing:-.03em}
+  .brandname{font-size:15px}
+  .tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:26px;padding:6px}
+  .tab{flex:1;border-radius:20px;min-height:54px}
+  .card{border-radius:22px}
+  .saveBar{bottom:calc(88px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(158px + env(safe-area-inset-bottom))}
+  details.ex{border-radius:16px}
+  .btn{min-height:50px;border-radius:15px}
+  .chip{min-height:40px}
+  input,select,textarea{border-radius:13px;min-height:50px}
+  .statStrip{gap:8px}
+  .stat{border-radius:18px}
+}
+@media(display-mode:standalone){
+  header.top{padding-top:env(safe-area-inset-top)}
+}
+.installHint{display:none}
+@media(max-width:640px){.installHint{display:block}}
+.watchRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.watchRow .btn{flex:1;min-width:140px}
 </style>
 </head>
 <body>
@@ -340,9 +377,9 @@ section.tabPage{animation:pageIn .32s var(--ease) both}
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Main tabs">
-    <button class="tab active" data-tab="progress" type="button" role="tab" aria-selected="true">Progress</button>
-    <button class="tab" data-tab="log" type="button" role="tab" aria-selected="false">Log workout</button>
-    <button class="tab" data-tab="setup" type="button" role="tab" aria-selected="false">Setup</button>
+    <button class="tab active" data-tab="progress" type="button" role="tab" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M4 19V10M10 19V5M16 19v-8M21 19H3"/></svg>Progress</button>
+    <button class="tab" data-tab="log" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>Log</button>
+    <button class="tab" data-tab="setup" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Setup</button>
   </nav>
 
   <section class="tabPage" id="tab-progress">
@@ -460,6 +497,8 @@ section.tabPage{animation:pageIn .32s var(--ease) both}
       <div id="setupStatus" style="margin-top:12px"></div>
     </div>
 
+    <div class="card">
+      <h2>Install as an iPhone app</h2><p class="sub installHint">In Safari: tap <b>Share</b> → <b>Add to Home Screen</b>. It opens full-screen like an app, with its own icon, and the shell works offline (data still loads live from your private repo).</p><p class="sub">On iPhone, Share → Add to Home Screen installs it full-screen like an app.</p></div>
     <div class="card">
       <h2>How the numbers work</h2>
       <p class="sub"><b>3×10-equivalent weight:</b> each set is converted with Epley’s formula. Estimated 1RM = weight × (1 + reps/30). The weight you could use for 10 reps is estimated 1RM ÷ 1.333, i.e. weight × (30 + reps) ÷ 40. Reps are capped at 20 in the estimate so very long sets do not inflate strength.</p>
@@ -1423,10 +1462,42 @@ function bindRecommendationButton(){
     $("#draftList").scrollIntoView({behavior:"smooth"});
   };
 }
+function workoutChecklist(rec){
+  const lines=[`🏋️ ${rec.title||"Next session"} — ${rec.focus||""} (${rec.estimatedMinutes||55} min)`,""];
+  (rec.exercises||[]).forEach((e,i)=>lines.push(`${i+1}. ${e.name} — ${e.sets||3} × ${e.reps||10} @ ${+e.weightLbs?fmt(+e.weightLbs,1)+" lbs":"BW"}`));
+  lines.push("","Start: Apple Watch → Workout → Traditional Strength Training");
+  return lines.join("\n");
+}
+function downloadIcs(rec){
+  const escI=s=>String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+  const start=new Date();start.setHours(start.getHours()+1,0,0,0);
+  const end=new Date(start.getTime()+(rec.estimatedMinutes||55)*60000);
+  const f=d=>d.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Muse Gym Tracker//EN","BEGIN:VEVENT",
+    `UID:gym-${Date.now()}@muse-gym-tracker`,`DTSTAMP:${f(new Date())}`,`DTSTART:${f(start)}`,`DTEND:${f(end)}`,
+    `SUMMARY:${escI("🏋️ "+(rec.title||"Gym session")+" — "+(rec.focus||""))}`,
+    `DESCRIPTION:${escI(workoutChecklist(rec))}`,"BEGIN:VALARM","TRIGGER:-PT10M","ACTION:DISPLAY","DESCRIPTION:Gym session soon","END:VALARM",
+    "END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));
+  a.download="gym-session.ics";a.click();URL.revokeObjectURL(a.href);
+}
 function renderRecommendation(){
   const el=$("#recommendationOutput");if(!el)return;
-  el.innerHTML=renderWorkoutCard(gymData.latestRecommendation);
+  const rec=gymData.latestRecommendation;
+  el.innerHTML=renderWorkoutCard(rec)+(rec?`<div class="watchRow">
+    <button class="btn secondary" id="shareWatch" type="button">⌚ Send to Watch / share</button>
+    <button class="btn secondary" id="copyWatch" type="button">Copy checklist</button>
+    <button class="btn secondary" id="icsWatch" type="button">Add to Calendar</button></div>
+    <p class="small muted">Share → Reminders or Notes syncs the checklist to your Apple Watch to tick off. Calendar shows the session on the Watch face. Start the workout itself in Watch → Workout → Traditional Strength Training; it syncs back into Apple Health and tomorrow's Recovery.</p>`:"");
   bindRecommendationButton();
+  if(!rec)return;
+  $("#copyWatch").onclick=async()=>{await navigator.clipboard.writeText(workoutChecklist(rec));toast("Checklist copied — paste into Reminders/Notes to sync to Watch")};
+  $("#icsWatch").onclick=()=>{downloadIcs(rec);toast("Calendar file downloaded — open it to add the session")};
+  $("#shareWatch").onclick=async()=>{
+    const text=workoutChecklist(rec);
+    if(navigator.share){try{await navigator.share({title:"Gym session",text})}catch{}}
+    else{await navigator.clipboard.writeText(text);toast("Checklist copied — paste into Reminders/Notes to sync to Watch")}
+  };
 }
 function renderStoredAi(){
   const out=$("#aiOutput"),hist=$("#aiHistory");if(!out||!hist)return;
@@ -1552,6 +1623,7 @@ themeBtn.onclick=()=>{const cur=document.documentElement.dataset.theme;const nex
   if(next){document.documentElement.dataset.theme=next;localStorage.setItem("gym-theme",next)}else{delete document.documentElement.dataset.theme;localStorage.removeItem("gym-theme")}paintTheme()};
 paintTheme();
 const showPw=$("#showPw");if(showPw)showPw.onclick=()=>{const f=$("#password");const show=f.type==="password";f.type=show?"text":"password";showPw.textContent=show?"Hide password":"Show password";f.focus()};
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 initLock();
 </script>
 </body>
