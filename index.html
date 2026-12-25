@@ -576,6 +576,7 @@ body{background:linear-gradient(180deg,#eef4f8,var(--bg) 340px)}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=0)=>Number.isFinite(n)?n.toLocaleString("en-IN",{maximumFractionDigits:d,minimumFractionDigits:d}):"—";
+const ordinal=n=>{n=Math.round(n);const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
 const pct=n=>Number.isFinite(n)?`${n>0?"+":""}${fmt(n,1)}%`:"—";
 const median=a=>{if(!a.length)return NaN;const b=[...a].sort((x,y)=>x-y),m=Math.floor(b.length/2);return b.length%2?b[m]:(b[m-1]+b[m])/2};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -1039,12 +1040,12 @@ function renderPercentiles(){
     <div style="text-align:right"><div class="eyebrow">Overall percentile</div><div style="font-size:34px;font-weight:900">${fmt(overallPct)}<span class="small muted">th</span></div><div class="level">${percentileLevel(overallPct)}</div></div></div>
     <div class="radarWrap" style="margin-top:10px"><div>${radarChart(items)}</div><div>
       ${items.map(x=>`<div class="pctrow"><b style="text-transform:capitalize">${esc(x.category)}</b>
-        <div class="pcttrack"><div class="pctmarker" style="left:${clamp(x.percentile,1,99)}%" title="${esc(x.category)}: ${fmt(x.percentile)}th percentile"></div></div>
-        <div><b>${fmt(x.percentile)}th</b><div class="level small">${percentileLevel(x.percentile)}</div></div></div>
+        <div class="pcttrack"><div class="pctmarker" style="left:${clamp(x.percentile,1,99)}%" title="${esc(x.category)}: ${ordinal(x.percentile)} percentile"></div></div>
+        <div><b>${ordinal(x.percentile)}</b><div class="level small">${percentileLevel(x.percentile)}</div></div></div>
         <details><summary class="small muted" style="cursor:pointer">${x.exercisesUsed}/${x.exercisesTotal} exercises counted · freshest ${x.freshestDays}d ago · show contributions</summary>
         <div class="contrib" style="margin:8px 0">${x.parts.map(part=>{
           const share=part.weight/x.parts.reduce((a,q)=>a+q.weight,0)*100;
-          return `${esc(part.exercise)} — ${fmt(part.percentile)}th · weight ${fmt(share)}% · ${part.ageDays}d ago · ${fmt(part.current,1)} ${esc(part.unit)}`}).join("<br>")}</div></details>`).join("")}
+          return `${esc(part.exercise)} — ${ordinal(part.percentile)} · weight ${fmt(share)}% · ${part.ageDays}d ago · ${fmt(part.current,1)} ${esc(part.unit)}`}).join("<br>")}</div></details>`).join("")}
       <div class="pctscale"><span>0</span><span>20 Novice</span><span>50 Intermediate</span><span>80 Advanced</span><span>95 Elite</span><span>100</span></div>
     </div></div>
     <p class="small muted">Method: 3×10-equivalent → estimated 1RM → load/bodyweight, with allometric bodyweight scaling and age-graded standards; machine/cable movements use movement-specific anchors. Treat it as a well-structured estimate, not a laboratory ranking — technique and machine leverage vary.</p>
@@ -1657,7 +1658,7 @@ function renderStoredAi(){
     </div>
     ${(r.categoryNotes||[]).length?`<h3 style="margin-top:14px">Category-by-category</h3>
       <div class="planGrid">${r.categoryNotes.map(c=>`<div class="planDay"><div class="row spread"><b style="text-transform:capitalize">${esc(c.category)}</b>
-      <span class="pill">${fmt(+c.percentile)}th percentile</span></div><p class="sub">${esc(c.assessment||"")}</p><p class="sub"><b>Action:</b> ${esc(c.action||"")}</p></div>`).join("")}</div>`:""}
+      <span class="pill">${ordinal(+c.percentile)} percentile</span></div><p class="sub">${esc(c.assessment||"")}</p><p class="sub"><b>Action:</b> ${esc(c.action||"")}</p></div>`).join("")}</div>`:""}
     ${renderPlan(r.plan7Day)}
     ${r.recommendedWorkout?`<h3 style="margin-top:16px">Recommended next workout</h3>${renderWorkoutCard({...r.recommendedWorkout,date:latest.date},"From latest AI review")}`:""}`;
   const reviews=[...(gymData.reviews||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
