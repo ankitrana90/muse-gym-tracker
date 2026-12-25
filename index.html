@@ -381,6 +381,45 @@ body{background:linear-gradient(180deg,#eef4f8,var(--bg) 340px)}
 .volVal{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 .volVal small{display:block;font-weight:600;color:var(--muted);font-size:11px}
 @media(max-width:640px){.ringBox svg{width:74px;height:74px}.volRow{grid-template-columns:74px 1fr 66px}}
+
+/* ===== v5 premium mobile layer ===== */
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+.card{border-radius:26px;padding:20px}
+.btn{border-radius:16px;font-weight:750;transition:transform .15s var(--ease),opacity .15s}
+.btn:active,.chip:active,.catcard:active,.calDay:active{transform:scale(.97)}
+.chip{border-radius:99px;padding:10px 16px;font-weight:700}
+.tabs{border-radius:30px;padding:6px;gap:2px}
+.tab{border-radius:24px;transition:background .25s var(--ease),color .25s,transform .15s var(--ease)}
+.tab.active{background:var(--text);color:var(--bg)}
+:root[data-theme="dark"] .tab.active{background:var(--accent);color:#101208}
+details.ex,details.aboutCard{border-radius:20px}
+details.ex>summary{padding:16px}
+summary{min-height:52px}
+h2{font-size:20px;letter-spacing:-.02em}
+.eyebrow{font-size:11px;font-weight:850;letter-spacing:.09em;text-transform:uppercase}
+.stat{border-radius:20px}
+.ringBox{border-radius:24px}
+.planDay{border-radius:20px}
+input,select,textarea{border-radius:15px}
+.lockbox{border-radius:30px;padding:28px 24px}
+.stayRow{display:flex;align-items:center;gap:10px;margin-top:14px;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.stayRow input{width:24px;height:24px;min-height:24px;accent-color:var(--accent-strong);flex:none}
+.stayRow select{width:auto;min-height:40px;padding:6px 10px;border-radius:11px}
+.targetLine{display:block;color:var(--muted);font-size:12.5px;margin:2px 0 8px 0}
+.targetLine b{color:var(--accent-strong)}
+@media(max-width:640px){
+  .wrap{padding-left:14px;padding-right:14px}
+  .card{padding:18px;border-radius:24px}
+  h1{font-size:36px}
+  .tabs{box-shadow:0 18px 44px rgba(16,22,28,.18)}
+  .tab{min-height:58px}
+  .tab svg{width:29px;height:29px}
+  .chips{scroll-snap-type:x proximity}
+  .chip{scroll-snap-align:start}
+  .stat .value{font-size:25px}
+  .saveBar{border-radius:22px}
+}
+@media (prefers-reduced-motion:reduce){.btn:active,.chip:active,.catcard:active,.calDay:active{transform:none}}
 </style>
 </head>
 <body>
@@ -407,6 +446,9 @@ body{background:linear-gradient(180deg,#eef4f8,var(--bg) 340px)}
         <label>Password</label>
         <input id="password" type="password" autocomplete="current-password" placeholder="Password"><button class="showPw" id="showPw" type="button">Show password</button>
       </div>
+      <label class="stayRow"><input type="checkbox" id="stayUnlocked" checked>
+        <span style="flex:1"><b>Stay unlocked on this device</b><br><span class="small muted">Skip the password next time. Anyone with this unlocked phone could open the tracker.</span></span>
+        <select id="stayDays" aria-label="Stay unlocked duration"><option value="5">5 days</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label>
       <div style="height:14px"></div>
       <button class="btn" style="width:100%" type="submit" id="lockButton">Unlock</button>
     </form>
@@ -590,7 +632,7 @@ function parseCsvDate(s){s=String(s||"").trim();let m=s.match(/^(\d{2})-(\d{2})-
 function niceDate(d){return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}
 
 /* ---------- encrypted local vault ---------- */
-const VAULT_KEY="museGymTrackerVaultV1";
+const VAULT_KEY="museGymTrackerVaultV1",SESSION_KEY="museGymSessionV1";
 let sessionPassword="", secrets={githubToken:"",claudeKey:"",config:{owner:"ankitrana90",repo:"gym-data",branch:"main",path:"exercise.csv"}};
 const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -611,6 +653,29 @@ async function loadVault(password){
   secrets={...secrets,...JSON.parse(new TextDecoder().decode(plain))};
   secrets.config={...{owner:"ankitrana90",repo:"gym-data",branch:"main",path:"exercise.csv"},...(secrets.config||{})};
   if(secrets.config.repo==="muse-gym-tracker")secrets.config.repo="gym-data"; // data moved to private repo Dec 2026
+}
+async function saveSession(days){
+  const keyBytes=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await crypto.subtle.importKey("raw",keyBytes,"AES-GCM",false,["encrypt"]);
+  const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,
+    new TextEncoder().encode(JSON.stringify({secrets,sessionPassword})));
+  localStorage.setItem(SESSION_KEY,JSON.stringify({key:b64(keyBytes),iv:b64(iv),cipher:b64(cipher),
+    expires:Date.now()+days*86400000}));
+}
+async function tryAutoUnlock(){
+  try{
+    const s=JSON.parse(localStorage.getItem(SESSION_KEY)||"null");
+    if(!s||s.expires<Date.now()){localStorage.removeItem(SESSION_KEY);return false}
+    const key=await crypto.subtle.importKey("raw",unb64(s.key),"AES-GCM",false,["decrypt"]);
+    const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(s.iv)},key,unb64(s.cipher));
+    const data=JSON.parse(new TextDecoder().decode(plain));
+    secrets={...secrets,...data.secrets};sessionPassword=data.sessionPassword||"";
+    secrets.config={...{owner:"ankitrana90",repo:"gym-data",branch:"main",path:"exercise.csv"},...(secrets.config||{})};
+    if(secrets.config.repo==="muse-gym-tracker")secrets.config.repo="gym-data";
+    $("#lock").classList.add("hidden");$("#app").classList.remove("hidden");
+    fillSetup();await loadCsv();setLogDate(isoDate(new Date()));
+    return true;
+  }catch{localStorage.removeItem(SESSION_KEY);return false}
 }
 function initLock(){
   const exists=!!localStorage.getItem(VAULT_KEY);
@@ -634,11 +699,13 @@ $("#lockForm").onsubmit=async e=>{
       sessionPassword=p; secrets.githubToken=$("#setupGithub").value.trim(); secrets.claudeKey=$("#setupClaude").value.trim();
       await saveVault();
     }
+    if($("#stayUnlocked").checked)await saveSession(+$("#stayDays").value||7);
+    else localStorage.removeItem(SESSION_KEY);
     $("#lock").classList.add("hidden"); $("#app").classList.remove("hidden");
     fillSetup(); await loadCsv(); setLogDate(isoDate(new Date()));
   }catch(err){toast(err.message||"Wrong password",true)}
 };
-$("#lockNow").onclick=()=>location.reload();
+$("#lockNow").onclick=()=>{localStorage.removeItem(SESSION_KEY);location.reload()};
 
 /* ---------- CSV ---------- */
 function parseCSV(text){
@@ -883,10 +950,23 @@ function exercisePercentile(ex,profile=gymData.profile){
     value=ratio*clamp(Math.pow((+profile.weightKg)/80,1/3),.85,1.18); // allometric bodyweight adjustment
   }
   const pct=percentileFromAnchors(value,anchors);
+  const valueAt=p=>{const pcts=[5,20,50,80,95];
+    if(p<=5)return anchors[0]*p/5;
+    for(let i=1;i<pcts.length;i++)if(p<=pcts[i]){
+      const f=(p-pcts[i-1])/(pcts[i]-pcts[i-1]);
+      return Math.exp(Math.log(anchors[i-1])+f*(Math.log(anchors[i])-Math.log(anchors[i-1])))}
+    return anchors.at(-1)*Math.pow(1.5,(p-95)/5)};
+  const allo=clamp(Math.pow((+profile.weightKg)/80,1/3),.85,1.18);
+  const toCurrent=v=>{
+    if(/bicycle crunch|decline sit|sit-up|plank/.test(name))return v;
+    const load=v/allo*bwLbs;
+    if(/assisted pull/.test(name))return 100-Math.max(0,bwLbs-load/1.12);
+    return load*3/4};
+  const targets={p50:toCurrent(valueAt(50)),p75:toCurrent(valueAt(75))};
   const recency=Math.max(.08,Math.pow(.5,c.age/60));
   const confidence=c.sessions/(c.sessions+2);
   return {exercise:ex.name,category:ex.category,percentile:pct,weight:recency*confidence,
-    ageDays:c.age,sessions:c.sessions,current:c.cur,unit:ex.unit,value};
+    ageDays:c.age,sessions:c.sessions,current:c.cur,unit:ex.unit,value,targets};
 }
 function categoryPercentiles(profile=gymData.profile){
   return categories.filter(c=>!["cardio","other"].includes(c)).map(cat=>{
@@ -1045,7 +1125,8 @@ function renderPercentiles(){
         <details><summary class="small muted" style="cursor:pointer">${x.exercisesUsed}/${x.exercisesTotal} exercises counted · freshest ${x.freshestDays}d ago · show contributions</summary>
         <div class="contrib" style="margin:8px 0">${x.parts.map(part=>{
           const share=part.weight/x.parts.reduce((a,q)=>a+q.weight,0)*100;
-          return `${esc(part.exercise)} — ${ordinal(part.percentile)} · weight ${fmt(share)}% · ${part.ageDays}d ago · ${fmt(part.current,1)} ${esc(part.unit)}`}).join("<br>")}</div></details>`).join("")}
+          const tg=(label,target)=>part.percentile>=label?`${label}th ✓`:`${label}th: <b>${fmt(target,1)} ${esc(part.unit)}</b> (+${fmt(Math.max(0,target-part.current),1)})`;
+          return `${esc(part.exercise)} — ${ordinal(part.percentile)} · weight ${fmt(share)}% · ${part.ageDays}d ago · ${fmt(part.current,1)} ${esc(part.unit)}<span class="targetLine">To reach ${tg(50,part.targets?.p50)} · ${tg(75,part.targets?.p75)}</span>`}).join("")}</div></details>`).join("")}
       <div class="pctscale"><span>0</span><span>20 Novice</span><span>50 Intermediate</span><span>80 Advanced</span><span>95 Elite</span><span>100</span></div>
     </div></div>
     <p class="small muted">Method: 3×10-equivalent → estimated 1RM → load/bodyweight, with allometric bodyweight scaling and age-graded standards; machine/cable movements use movement-specific anchors. Treat it as a well-structured estimate, not a laboratory ranking — technique and machine leverage vary.</p>
@@ -1762,6 +1843,7 @@ themeBtn.onclick=()=>{const cur=document.documentElement.dataset.theme;const nex
   if(next){document.documentElement.dataset.theme=next;localStorage.setItem("gym-theme",next)}else{delete document.documentElement.dataset.theme;localStorage.removeItem("gym-theme")}paintTheme()};
 paintTheme();
 const showPw=$("#showPw");if(showPw)showPw.onclick=()=>{const f=$("#password");const show=f.type==="password";f.type=show?"text":"password";showPw.textContent=show?"Hide password":"Show password";f.focus()};
+tryAutoUnlock();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 initLock();
 </script>
