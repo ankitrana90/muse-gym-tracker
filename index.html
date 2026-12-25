@@ -444,6 +444,19 @@ section,.card{scroll-margin-top:18px}
 @media(max-width:640px){.tab{min-height:62px}.tab svg{width:32px;height:32px}.ringBox svg{width:84px;height:84px}}
 @media (prefers-reduced-motion:reduce){.tabPage{animation:none}html{scroll-behavior:auto}}
 @media (prefers-reduced-transparency:reduce){.card,.tabs,.iconBtn{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* ===== v7 percentile layout + exercise table ===== */
+.radarTop{display:grid;place-items:center;background:var(--card2);border:1px solid var(--line);border-radius:24px;padding:14px 8px 6px;margin-top:14px}
+.radarTop svg{width:min(360px,88vw);height:auto}
+.pctCats{margin-top:8px}
+.contribTable{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0 4px}
+.contribTable th{text-align:left;color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:8px 8px;border-bottom:1px solid var(--line)}
+.contribTable td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}
+.contribTable tr:last-child td{border-bottom:none}
+.contribTable .exName{font-weight:700}
+.contribTable .sub2{display:block;color:var(--muted);font-size:12px;font-weight:500;margin-top:2px}
+.pctPill{display:inline-block;min-width:44px;text-align:center;padding:4px 8px;border-radius:99px;font-weight:850;background:var(--card2);border:1px solid var(--line)}
+@media(max-width:640px){.contribTable{font-size:13px}.contribTable th,.contribTable td{padding:9px 6px}}
 </style>
 </head>
 <body>
@@ -766,7 +779,7 @@ const DEFAULT_CATALOG={
 function normaliseRows(list){
   return list.map(r=>({...r,exercise:(r.exercise||"").trim(),category:(r.category||"other").trim().toLowerCase(),
     dateObj:parseCsvDate(r.date),weight:parseFloat(r["weight lbs"])||0,reps:parseFloat(r.reps)||0,
-    distance:parseFloat(r.distance_meter)||0,time:parseFloat(r.time_seconds)||0})).filter(r=>r.exercise&&r.dateObj)
+    distance:parseFloat(r.distance_meter)||0,time:parseFloat(r.time_seconds)||0,incline:r.incline===""||r.incline==null?NaN:parseFloat(r.incline)})).filter(r=>r.exercise&&r.dateObj)
     .sort((a,b)=>a.dateObj-b.dateObj||a.exercise.localeCompare(b.exercise));
 }
 let healthData=null;
@@ -1145,15 +1158,20 @@ function renderPercentiles(){
     <div class="row spread"><div><h2>Strength percentile by muscle</h2>
     <p class="sub" style="margin:0">Versus regular lifters of similar age (${esc(p.age)}) and bodyweight (${esc(p.weightKg)} kg). Every exercise in the category contributes; recent exercises carry more weight.</p></div>
     <div style="text-align:right"><div class="eyebrow">Overall percentile</div><div style="font-size:34px;font-weight:900">${fmt(overallPct)}<span class="small muted">th</span></div><div class="level">${percentileLevel(overallPct)}</div></div></div>
-    <div class="radarWrap" style="margin-top:10px"><div>${radarChart(items)}</div><div>
+    <div class="radarTop">${radarChart(items)}</div><div class="pctCats">
       ${items.map(x=>`<div class="pctrow"><b style="text-transform:capitalize">${esc(x.category)}</b>
         <div class="pcttrack"><div class="pctmarker" style="left:${clamp(x.percentile,1,99)}%" title="${esc(x.category)}: ${ordinal(x.percentile)} percentile"></div></div>
         <div><b>${ordinal(x.percentile)}</b><div class="level small">${percentileLevel(x.percentile)}</div></div></div>
         <details><summary class="small muted" style="cursor:pointer">${x.exercisesUsed}/${x.exercisesTotal} exercises counted · freshest ${x.freshestDays}d ago · show contributions</summary>
-        <div class="contrib" style="margin:8px 0">${x.parts.map(part=>{
+        <table class="contribTable"><thead><tr><th>Exercise</th><th>Percentile</th><th>Now</th><th>50th target</th><th>75th target</th></tr></thead>
+        <tbody>${x.parts.map(part=>{
           const share=part.weight/x.parts.reduce((a,q)=>a+q.weight,0)*100;
-          const tg=(label,target)=>part.percentile>=label?`${label}th ✓`:`${label}th: <b>${fmt(target,1)} ${esc(part.unit)}</b> (+${fmt(Math.max(0,target-part.current),1)})`;
-          return `${esc(part.exercise)} — ${ordinal(part.percentile)} · weight ${fmt(share)}% · ${part.ageDays}d ago · ${fmt(part.current,1)} ${esc(part.unit)}<span class="targetLine">To reach ${tg(50,part.targets?.p50)} · ${tg(75,part.targets?.p75)}</span>`}).join("")}</div></details>`).join("")}
+          const tg=(label,target)=>part.percentile>=label?'<b style="color:var(--accent-strong)">✓ reached</b>':`<b>${fmt(target,1)}</b><span class="sub2">+${fmt(Math.max(0,target-part.current),1)} to go</span>`;
+          return `<tr><td class="exName">${esc(part.exercise)}<span class="sub2">counts ${fmt(share)}% · ${part.ageDays}d ago</span></td>
+            <td><span class="pctPill">${ordinal(part.percentile)}</span></td>
+            <td><b>${fmt(part.current,1)}</b><span class="sub2">${esc(part.unit)}</span></td>
+            <td>${tg(50,part.targets?.p50)}</td><td>${tg(75,part.targets?.p75)}</td></tr>`}).join("")}</tbody></table>
+        </details>`).join("")}
       <div class="pctscale"><span>0</span><span>20 Novice</span><span>50 Intermediate</span><span>80 Advanced</span><span>95 Elite</span><span>100</span></div>
     </div></div>
     <p class="small muted">Method: 3×10-equivalent → estimated 1RM → load/bodyweight, with allometric bodyweight scaling and age-graded standards; machine/cable movements use movement-specific anchors. Treat it as a well-structured estimate, not a laboratory ranking — technique and machine leverage vary.</p>
@@ -1268,7 +1286,7 @@ function renderHistory(){
     <p class="sub" style="margin:0">${byEx.size} exercises · ${dayRows.length} sets${volume?` · ${fmt(volume)} lbs total volume`:""}</p></div>
     <span class="pill good">Workout</span></div>
     ${[...byEx.entries()].map(([name,g])=>`<div class="histEx"><div><b>${esc(name)}</b>
-      <div class="histSets"><span class="catDot" style="background:${catColor(g.cat)}"></span>${esc(g.cat)} · ${g.sets.map(s=>s.category==="cardio"?`${fmt(s.distance)}m${s.time?` · ${fmt(s.time/60,1)} min`:""}`:s.weight>0?`${fmt(s.weight,1)}${isPerHand(g.name)?" lbs/hand":""}×${fmt(s.reps)}`:s.weight<0?`assist ${fmt(Math.abs(s.weight))}×${fmt(s.reps)}`:`BW×${fmt(s.reps)}`).join(" &nbsp;·&nbsp; ")}</div></div>
+      <div class="histSets"><span class="catDot" style="background:${catColor(g.cat)}"></span>${esc(g.cat)} · ${g.sets.map(s=>s.category==="cardio"?`${fmt(s.distance)}m${s.time?` · ${fmt(s.time/60,1)} min · ${fmt(s.distance/s.time*3.6,1)} km/h`:""}${Number.isFinite(s.incline)?` · ${fmt(s.incline)}% incline`:""}`:s.weight>0?`${fmt(s.weight,1)}${isPerHand(g.name)?" lbs/hand":""}×${fmt(s.reps)}`:s.weight<0?`assist ${fmt(Math.abs(s.weight))}×${fmt(s.reps)}`:`BW×${fmt(s.reps)}`).join(" &nbsp;·&nbsp; ")}</div></div>
       <span class="pill">${g.sets.length} sets</span></div>`).join("")}
     <div class="row" style="margin-top:12px"><button class="btn secondary" id="histEdit" type="button">Open in Log to edit</button></div></div>`;
   $("#histEdit").onclick=()=>{switchTab("log");setLogDate(histSelected)};
@@ -1344,6 +1362,7 @@ function setEditor(i,j,s,cat){
       <input type="number" step="any" value="${esc(cardio?(s.distance??""):(s.weight??""))}" data-set="${i}:${j}:${cardio?"distance":"weight"}"></div>
     <div><label>${cardio?"Time (seconds)":"Reps"}</label>
       <input type="number" step="any" value="${esc(cardio?(s.time??""):(s.reps??""))}" data-set="${i}:${j}:${cardio?"time":"reps"}"></div>
+    ${cardio?`<div><label>Incline (%)</label><input type="number" step="any" value="${esc(s.incline??"")}" data-set="${i}:${j}:incline"></div>`:""}
     <button type="button" class="btn ghost" data-remove-set="${i}:${j}" aria-label="Remove set">×</button></div>`;
 }
 function bindDraftEditors(){
@@ -1545,6 +1564,13 @@ function recentHistory(days=21){
   }
   return [...byDay.entries()].map(([date,ex])=>({date,exercises:Object.entries(ex).map(([name,sets])=>({name,sets}))}));
 }
+function cardioSummary(){
+  const list=rows.filter(r=>r.category==="cardio"&&(r.distance||r.time)).slice(-6).map(r=>({
+    date:isoDate(r.dateObj),exercise:r.exercise,distanceKm:r.distance?+(r.distance/1000).toFixed(2):null,
+    minutes:r.time?+(r.time/60).toFixed(1):null,inclinePct:Number.isFinite(r.incline)?r.incline:null,
+    speedKmh:r.distance&&r.time?+(r.distance/r.time*3.6).toFixed(1):null}));
+  return {recentSessions:list,note:"Incline walking is typically at 10% incline. Prescribe cardio with speed km/h, incline % and minutes."};
+}
 function aiPayload(){
   const pcts=categoryPercentiles();
   return {asOf:isoDate(maxDate()),profile:gymData.profile,constraints:{daysPerWeek:gymData.profile.daysPerWeek||4,
@@ -1558,7 +1584,7 @@ function aiPayload(){
       exercise:e.name,muscle:e.category,current3x10Eq:+(c?.cur||0).toFixed(1),unit:e.unit,best:+(e.best||0).toFixed(1),
       index:Math.round(c?.index||0),change8wPct:Number.isFinite(c?.change)?+c.change.toFixed(1):null,
       daysSinceLast:c?.age,sessions:c?.sessions}}),
-    recentHistory:recentHistory(21),recovery:recoverySummary(),
+    recentHistory:recentHistory(21),recovery:recoverySummary(),cardio:cardioSummary(),
     note:"Weighted score is estimated lbs for 3 sets of 10. Index 100 = early baseline. BW = bodyweight reps."};
 }
 function reviewPrompt(){
@@ -1568,6 +1594,10 @@ Return ONLY valid JSON (no markdown fences) with exactly this shape:
 {"verdict":"2 concise lines","progressing":["..."],"lagging":["..."],"categoryNotes":[{"category":"chest","percentile":0,"assessment":"what this percentile means and the limiting factor","action":"specific next step"}],"next4Weeks":["..."],"consistencyFix":"one practical fix","plan7Day":[{"day":"Day 1","focus":"Upper strength","exercises":[{"name":"...","category":"chest","sets":3,"reps":10,"weightLbs":0,"note":"..."}]},{"day":"Day 2","focus":"Rest / walk","exercises":[]}],"recommendedWorkout":{"title":"Next session","focus":"...","estimatedMinutes":55,"rationale":"why these exercises, based on freshness, lagging categories and recent history","exercises":[{"name":"...","category":"chest","sets":3,"reps":10,"weightLbs":0,"note":"..."}]}}
 
 Rules:
+- Write in plain, friendly English a non-expert understands. verdict: what is going well and what needs improvement, in 2-3 sentences, citing the actual numbers (percentiles, sessions/week, sets/week, % change).
+- progressing: what is genuinely good, with the number that proves it. lagging: what needs improvement, with the number that shows it.
+- categoryNotes: one entry per category, in plain English: where it stands (percentile in words, e.g. "stronger than about 4 in 10 comparable lifters"), what is limiting it, and a clear target: exercise, weight, sets x reps to aim for in the next 4 weeks.
+- Cardio: include cardio in the 7-day plan on rest/active-recovery days (and a short finisher only if it fits), prescribing speed in km/h, incline % and minutes, based on the cardio history provided (incline walking around 10% is his staple). Put speed/incline/minutes in the exercise note, e.g. "5.5 km/h · 10% incline · 30 min".
 - recommendedWorkout must be the same session as the first training day of plan7Day (same exercises and weights), so the plan and the next-workout card never disagree.
 - Exactly 7 entries in plan7Day, with ${gymData.profile.daysPerWeek||4} training days and rest/active-recovery days between them.
 - Each training day: maximum 8 exercises, 3 sets each, about 10 reps, fits ${gymData.profile.sessionMinutes||60} minutes.
@@ -1585,7 +1615,7 @@ function workoutPayload(){
     categories:p.categories.map(c=>({category:c.category,percentile:c.percentile,level:c.level})),
     exercises:p.exercises.map(e=>({exercise:e.exercise,muscle:e.muscle,current3x10Eq:e.current3x10Eq,unit:e.unit,
       change8wPct:e.change8wPct,daysSinceLast:e.daysSinceLast})),
-    recentHistory:recentHistory(14),recovery:recoverySummary()};
+    recentHistory:recentHistory(14),recovery:recoverySummary(),cardio:cardioSummary()};
 }
 function workoutPrompt(){
   return `You are an expert strength coach. Recommend my next workout from the data below. I can train ${gymData.profile.daysPerWeek||4} days/week, ${gymData.profile.sessionMinutes||60} minutes/session, about 8 exercises x 3 sets x 10 reps. Avoid repeating muscles trained in the last 48 hours unless clearly recovered, prioritise lagging/stale categories, and include realistic weights based on my current 3x10-equivalent values (+2.5% if progressing, repeat if stale, slightly less if declining; 0 only for bodyweight). Keep rationale under 60 words and each note under 8 words.
