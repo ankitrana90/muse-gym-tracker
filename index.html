@@ -94,6 +94,30 @@ footer{color:var(--faint);font-size:12px;line-height:1.5;margin-top:24px}
 svg.chart{width:100%;height:auto;display:block}
 .axis{stroke:#2a3763;stroke-width:1}.line{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .area{fill:rgba(126,232,199,.13)} .dot{fill:var(--accent)} .clabel{fill:var(--muted);font-size:11px}
+.kpis5{grid-template-columns:repeat(5,1fr)} @media(max-width:900px){.kpis5{grid-template-columns:repeat(2,1fr)}}
+.pctrow{display:grid;grid-template-columns:118px 1fr 92px;gap:12px;align-items:center;margin:13px 0}
+@media(max-width:620px){.pctrow{grid-template-columns:86px 1fr 74px;gap:8px}}
+.pcttrack{position:relative;height:18px;border-radius:999px;background:linear-gradient(90deg,#5b2b3a 0 20%,#6b5426 20% 50%,#1d7a66 50% 80%,#27b18e 80% 95%,#7ee8c7 95% 100%);overflow:visible}
+.pctmarker{position:absolute;top:50%;width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid #0b1020;transform:translate(-50%,-50%);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.pctscale{display:flex;justify-content:space-between;color:var(--faint);font-size:11px;margin:-4px 0 4px 130px}
+@media(max-width:620px){.pctscale{margin-left:94px}}
+.level{font-weight:900;text-transform:capitalize}.contrib{font-size:12px;color:var(--muted)}
+.weekbars{display:flex;gap:6px;align-items:end;height:120px;margin-top:12px}
+.weekbar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.weekbar i{display:block;width:100%;max-width:44px;border-radius:8px 8px 3px 3px;background:var(--accent)}
+.weekbar span{font-size:11px;color:var(--muted);white-space:nowrap}
+.sets-low{background:#ff8f9d!important}.sets-mid{background:#ffcf7d!important}.sets-good{background:#27b18e!important}.sets-great{background:#7ee8c7!important}
+.planGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.planDay{border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(255,255,255,.025)}
+.planDay.rest{opacity:.72}.planEx{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(42,55,99,.65)}
+.planEx:last-child{border-bottom:0}.planEx b{font-size:14px}.planEx span{color:var(--muted);font-size:13px;text-align:right;white-space:nowrap}
+.manualrow.selected{border-color:var(--accent);background:rgba(126,232,199,.06)}
+.inlineSets{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.profileGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.radarWrap{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:center}
+@media(max-width:760px){.radarWrap{grid-template-columns:1fr}}
+ul.tight{margin:6px 0;padding-left:20px;line-height:1.55;color:#e8eeff}
 </style>
 </head>
 <body>
@@ -146,13 +170,19 @@ svg.chart{width:100%;height:auto;display:block}
 
   <section id="tab-progress">
     <div class="card" id="summaryCard"></div>
+    <div id="aboutSection"></div>
+    <div id="percentileSection"></div>
 
     <div class="card">
       <div class="row spread">
-        <div><h2>AI review &amp; plan</h2><p class="sub" style="margin:0">Only runs when you tap the button. It sends a compact summary, not your raw CSV.</p></div>
-        <button class="btn" id="aiButton" type="button">Review with Claude</button>
+        <div><h2>AI review &amp; 7-day plan</h2><p class="sub" style="margin:0">Only runs when you tap the button. Uses Claude Haiku 5.5, the cheapest model, and saves the review to <b>gym-data.json</b> so it appears on every device until the next review.</p></div>
+        <div class="row">
+          <button class="btn secondary" id="copyPrompt" type="button">Copy prompt for free Claude</button>
+          <button class="btn" id="aiButton" type="button">Review with Claude</button>
+        </div>
       </div>
       <div id="aiOutput" style="margin-top:14px"></div>
+      <div id="aiHistory"></div>
     </div>
 
     <div class="card">
@@ -192,6 +222,18 @@ svg.chart{width:100%;height:auto;display:block}
     </div>
 
     <div class="card">
+      <div class="row spread">
+        <div><h2>Recommended workout</h2><p class="sub" style="margin:0">Built for 4 days/week, 45–60 minutes, about 8 exercises × 3 sets × 10 reps. It checks what is fresh, stale, lagging and recently trained.</p></div>
+        <div class="row">
+          <button class="btn secondary" id="copyWorkoutPrompt" type="button">Copy prompt</button>
+          <button class="btn secondary" id="smartWorkout" type="button">Smart pick · free</button>
+          <button class="btn" id="aiWorkout" type="button">AI recommend</button>
+        </div>
+      </div>
+      <div id="recommendationOutput" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card">
       <h2>Add exercises</h2>
       <div class="chips">
         <button class="chip active" id="modeDescribe" type="button">Describe it</button>
@@ -209,7 +251,8 @@ svg.chart{width:100%;height:auto;display:block}
       </div>
 
       <div id="manualPanel" class="hidden">
-        <p class="sub">Pick a category, tick what you performed, expand to adjust sets. Default is 3 sets, pre-filled from your last session.</p>
+        <p class="sub">Pick a category and tick an exercise — its sets open smoothly right underneath it. Tick another exercise in the same category without leaving the list. Default is 3 sets, pre-filled from your last session.</p>
+        <input id="manualSearch" type="search" placeholder="Search exercises in this category…">
         <div class="chips" id="manualCategoryChips"></div>
         <div id="manualList"></div>
       </div>
@@ -337,6 +380,8 @@ function toCSV(rows){
   return head.join(",")+"\n"+rows.map(r=>head.map(h=>q(r[h])).join(",")).join("\n")+"\n";
 }
 let rawRows=[],rows=[],exercises=[],categories=[],selectedRange=180,selectedCategory="all",manualCategory="chest",draft=[],parsedPreview=[];
+let gymData={version:1,profile:{name:"",age:"",sex:"male",weightKg:"",heightCm:"",trainingYears:"",goal:"Build strength and consistency",daysPerWeek:4,sessionMinutes:60},reviews:[],latestRecommendation:null,updatedAt:null};
+let manualSearchText="";
 const DEFAULT_CATALOG={
  abs:["Bicycle Crunch","Decline Sit-Up","Machine Ab Crunch","Plank"],
  biceps:["Barbell Bicep Curl","Cable Bar Bicep Curl","Cable Rope Bicep Curl","Dumbbell Cross-Body Hammer Curl","Machine Preacher Curl"],
@@ -354,11 +399,20 @@ function normaliseRows(list){
     distance:parseFloat(r.distance_meter)||0,time:parseFloat(r.time_seconds)||0})).filter(r=>r.exercise&&r.dateObj)
     .sort((a,b)=>a.dateObj-b.dateObj||a.exercise.localeCompare(b.exercise));
 }
+async function loadGymData(){
+  try{
+    const res=await fetch(`gym-data.json?ts=${Date.now()}`,{cache:"no-store"});
+    if(res.ok){const data=await res.json();gymData={...gymData,...data,profile:{...gymData.profile,...(data.profile||{})},reviews:data.reviews||[]}}
+  }catch{}
+  const local=localStorage.getItem("museGymDataLocal");
+  if(local){try{const data=JSON.parse(local);if(!gymData.reviews.length&&data.reviews?.length)gymData=data;
+    if(!gymData.profile.weightKg&&data.profile?.weightKg)gymData.profile={...gymData.profile,...data.profile}}catch{}}
+}
 async function loadCsv(){
   try{
     const res=await fetch(`${secrets.config.path}?ts=${Date.now()}`,{cache:"no-store"});
     if(!res.ok)throw new Error(`Could not load ${secrets.config.path} (${res.status})`);
-    rawRows=parseCSV(await res.text()); rows=normaliseRows(rawRows); buildModel(); renderAll();
+    rawRows=parseCSV(await res.text()); rows=normaliseRows(rawRows); buildModel(); await loadGymData(); renderAll();
   }catch(err){
     $("#dataMeta").innerHTML=`<span class="neg">${esc(err.message)}</span> If you opened this file directly, host it on GitHub Pages or check the CSV path in Setup.`;
     toast(err.message,true);
@@ -444,6 +498,84 @@ function recentChange(){
   const changes=exercises.map(e=>exerciseCurrent(e)?.change).filter(Number.isFinite);
   return median(changes);
 }
+function setsStats(asOf=maxDate()){
+  const inWindow=n=>rows.filter(r=>r.dateObj>addDays(asOf,-n)&&r.dateObj<=asOf).length;
+  const weekly=[];
+  for(let w=11;w>=0;w--){const end=addDays(asOf,-7*w),start=addDays(end,-7);
+    weekly.push({end,sets:rows.filter(r=>r.dateObj>start&&r.dateObj<=end).length})}
+  const byCategory={};
+  for(const cat of categories)byCategory[cat]=rows.filter(r=>r.category===cat&&r.dateObj>addDays(asOf,-28)&&r.dateObj<=asOf).length/4;
+  return {avg4:inWindow(28)/4,avg12:inWindow(84)/12,thisWeek:weekly.at(-1)?.sets||0,weekly,byCategory};
+}
+function setsClass(n){return n<36?"sets-low":n<60?"sets-mid":n<84?"sets-good":"sets-great"}
+function setsLabel(n){return n<36?"Low volume":n<60?"Building":n<84?"Solid":"High volume"}
+
+/* Percentile model: every exercise in a category contributes.
+   Recent work is weighted more (60-day half-life, floor so old work still counts),
+   confidence rises with sessions, load is expressed vs bodyweight with
+   allometric scaling, and standards are age-graded. Anchors are estimated
+   1RM/bodyweight at the 5th/20th/50th/80th/95th percentile of regular lifters. */
+const BENCHMARKS=[
+ [/leg press/, [1.0,1.5,2.2,3.0,3.8]],[/goblet squat|squat/, [.55,.85,1.3,1.75,2.25]],
+ [/leg extension|hamstring curl|leg curl/, [.28,.42,.65,.92,1.25]],[/high knees/, null],
+ [/assisted pull|pull-up|pull up/, [.55,.75,1.0,1.25,1.5]],[/lat pull/, [.45,.65,.95,1.25,1.6]],
+ [/row/, [.4,.6,.9,1.2,1.55]],[/fly|pec dec/, [.15,.25,.4,.6,.85]],
+ [/chest press|bench press/, [.45,.65,1.0,1.35,1.75]],
+ [/shoulder press/, [.25,.4,.65,.9,1.2]],[/lateral raise/, [.05,.1,.18,.28,.4]],
+ [/face pull|upright row/, [.15,.25,.4,.6,.85]],[/preacher/, [.12,.2,.35,.52,.72]],
+ [/hammer curl/, [.18,.3,.48,.7,.95]],[/curl/, [.15,.25,.42,.62,.85]],
+ [/kickback/, [.05,.1,.18,.28,.4]],[/tricep press/, [.35,.55,.85,1.15,1.5]],
+ [/pushdown|overhead tricep|tricep extension/, [.18,.3,.48,.7,.95]],
+ [/ab crunch/, [.2,.35,.55,.8,1.1]],[/forearm/, [.1,.18,.3,.45,.65]]
+];
+function ageFactor(age){age=+age||30;return age<30?1:age<40?.98:age<50?.92:age<60?.83:age<70?.72:.62}
+function percentileFromAnchors(value,anchors){
+  const pcts=[5,20,50,80,95];
+  if(!Number.isFinite(value)||value<=0)return NaN;
+  if(value<=anchors[0])return clamp(5*(value/anchors[0]),1,5);
+  for(let i=1;i<anchors.length;i++)if(value<=anchors[i]){
+    const t=(Math.log(value)-Math.log(anchors[i-1]))/(Math.log(anchors[i])-Math.log(anchors[i-1]));
+    return pcts[i-1]+t*(pcts[i]-pcts[i-1]);
+  }
+  return clamp(95+5*Math.log(value/anchors.at(-1))/Math.log(1.5),95,99);
+}
+function exercisePercentile(ex,profile=gymData.profile){
+  const c=exerciseCurrent(ex); if(!c)return null;
+  const bwLbs=(+profile.weightKg||0)*2.20462; if(!bwLbs||!profile.age)return null;
+  const name=ex.name.toLowerCase(); let value,anchors;
+  if(/bicycle crunch|decline sit|sit-up|plank/.test(name)){
+    value=c.cur; anchors=/plank/.test(name)?[20,40,70,110,160]:[8,15,28,45,65];
+    if(profile.sex==="female")anchors=anchors.map(x=>x*.92);
+  }else{
+    const hit=BENCHMARKS.find(([re])=>re.test(name)); if(!hit||!hit[1])return null;
+    anchors=[...hit[1]];
+    if(profile.sex==="female")anchors=anchors.map(x=>x*.68);
+    if(profile.sex==="other")anchors=anchors.map(x=>x*.84);
+    anchors=anchors.map(x=>x*ageFactor(profile.age));
+    let load;
+    if(/assisted pull/.test(name)){const assist=100-c.cur;load=Math.max(0,bwLbs-assist)*1.12}
+    else if(ex.unit.startsWith("lbs"))load=c.cur*4/3; // 3x10 eq -> estimated 1RM
+    else return null;
+    const ratio=load/bwLbs;
+    value=ratio*clamp(Math.pow((+profile.weightKg)/80,1/3),.85,1.18); // allometric bodyweight adjustment
+  }
+  const pct=percentileFromAnchors(value,anchors);
+  const recency=Math.max(.08,Math.pow(.5,c.age/60));
+  const confidence=c.sessions/(c.sessions+2);
+  return {exercise:ex.name,category:ex.category,percentile:pct,weight:recency*confidence,
+    ageDays:c.age,sessions:c.sessions,current:c.cur,unit:ex.unit,value};
+}
+function categoryPercentiles(profile=gymData.profile){
+  return categories.filter(c=>!["cardio","other"].includes(c)).map(cat=>{
+    const parts=exercises.filter(e=>e.category===cat).map(e=>exercisePercentile(e,profile)).filter(Boolean);
+    const den=parts.reduce((a,p)=>a+p.weight,0);
+    const percentile=den?parts.reduce((a,p)=>a+p.percentile*p.weight,0)/den:NaN;
+    return {category:cat,percentile,parts:parts.sort((a,b)=>b.weight-a.weight),
+      exercisesUsed:parts.length,exercisesTotal:exercises.filter(e=>e.category===cat).length,
+      freshestDays:parts.length?Math.min(...parts.map(p=>p.ageDays)):NaN};
+  }).filter(x=>Number.isFinite(x.percentile));
+}
+function percentileLevel(p){return p<20?"Beginner":p<50?"Novice":p<80?"Intermediate":p<95?"Advanced":"Elite"}
 
 /* ---------- charts & rendering ---------- */
 function lineChart(points,{height=190,label=""}={}){
@@ -505,7 +637,7 @@ function heatmap(){
     <span class="legend">Less <span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span><span class="cell l4"></span> More sets</span></div>`;
 }
 function renderSummary(){
-  const o=overall(),chg=recentChange(),asOf=maxDate();
+  const o=overall(),chg=recentChange(),asOf=maxDate(),sets=setsStats(asOf);
   const verdict=!Number.isFinite(chg)?"Keep logging — a few more weeks will make the trend clear.":
     chg>3?`Yes — you are progressing. The typical exercise is up ${fmt(chg,1)}% versus the previous 8 weeks.`:
     chg<-3?`Not right now — the typical exercise is down ${fmt(Math.abs(chg),1)}% versus the previous 8 weeks.`:
@@ -515,15 +647,74 @@ function renderSummary(){
   $("#summaryCard").innerHTML=`
     <div class="eyebrow">Overall summary</div><h2>${esc(verdict)}</h2>
     <p class="sub">Overall score blends every muscle group equally with consistency, so swapping an exercise or training only favourite muscles cannot quietly inflate it. ${weakest?`Lowest current muscle index: <b>${esc(weakest.cat)}</b> (${fmt(weakest.index)}).`:""}</p>
-    <div class="grid kpis" style="margin-top:14px">
+    <div class="grid kpis kpis5" style="margin-top:14px">
       <div class="card flat kpi" style="margin:0"><div class="label">Overall score</div><div class="value">${fmt(o.composite)}</div><div class="note">100 = your early baseline, consistency included</div></div>
       <div class="card flat kpi" style="margin:0"><div class="label">Strength index</div><div class="value">${fmt(o.strength)}</div><div class="note">Equal weight per muscle group</div></div>
       <div class="card flat kpi" style="margin:0"><div class="label">Consistency</div><div class="value">${fmt(o.cons.spw,1)}<span class="small muted"> /wk</span></div><div class="note">${fmt(o.cons.score)}% of a 4×/week target · ${o.cons.streak}-week active streak</div></div>
+      <div class="card flat kpi" style="margin:0"><div class="label">Average sets / week</div><div class="value">${fmt(sets.avg4)}</div><div class="note"><span class="pill ${sets.avg4<36?"bad":sets.avg4<60?"warn":"good"}">${setsLabel(sets.avg4)}</span> last 4 weeks · ${fmt(sets.avg12)} over 12 weeks · target 72–96</div></div>
       <div class="card flat kpi" style="margin:0"><div class="label">Recent trend</div><div class="value ${chg>=0?"pos":"neg"}">${pct(chg)}</div><div class="note">Median exercise, last 8 weeks vs previous 8</div></div>
     </div>`;
-  const cached=localStorage.getItem("museGymAiReview");
-  if(cached&&!$("#aiOutput").innerHTML){try{const a=JSON.parse(cached);
-    $("#aiOutput").innerHTML=`<div class="ai">${esc(a.text)}</div><p class="small muted">Saved review from ${esc(a.when)} · ${esc(a.usage||"")} · Tap Review again only when you want a fresh one.</p>`}catch{}}
+}
+function renderAbout(){
+  const p=gymData.profile;
+  $("#aboutSection").innerHTML=`<div class="card">
+    <div class="row spread"><div><h2>About you</h2><p class="sub" style="margin:0">Used for age/bodyweight percentile estimates and AI planning. Saved to <b>gym-data.json</b> in your repo, so it follows you across devices. Note: a public repo makes this public too.</p></div>
+    <span class="pill">${p.age&&p.weightKg?"Percentiles on":"Add age + weight"}</span></div>
+    <div class="profileGrid" style="margin-top:14px">
+      <div><label>Name</label><input id="profileName" value="${esc(p.name||"")}" placeholder="Your name"></div>
+      <div><label>Age</label><input id="profileAge" type="number" min="10" max="100" value="${esc(p.age||"")}" placeholder="e.g. 35"></div>
+      <div><label>Sex (for standards)</label><select id="profileSex">
+        ${["male","female","other"].map(s=>`<option value="${s}" ${p.sex===s?"selected":""}>${s}</option>`).join("")}</select></div>
+      <div><label>Bodyweight (kg)</label><input id="profileWeight" type="number" step="0.1" min="30" max="250" value="${esc(p.weightKg||"")}" placeholder="e.g. 78"></div>
+      <div><label>Height (cm)</label><input id="profileHeight" type="number" min="100" max="230" value="${esc(p.heightCm||"")}" placeholder="e.g. 175"></div>
+      <div><label>Training years</label><input id="profileYears" type="number" step="0.5" min="0" max="60" value="${esc(p.trainingYears||"")}" placeholder="e.g. 2"></div>
+      <div><label>Days / week</label><input id="profileDays" type="number" min="1" max="7" value="${esc(p.daysPerWeek||4)}"></div>
+      <div><label>Minutes / session</label><input id="profileMinutes" type="number" min="20" max="180" value="${esc(p.sessionMinutes||60)}"></div>
+      <div><label>Goal</label><input id="profileGoal" value="${esc(p.goal||"")}" placeholder="Build strength…"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="saveProfile" type="button">Save About you</button>
+    <span class="small muted">${gymData.updatedAt?`Last saved ${esc(new Date(gymData.updatedAt).toLocaleString("en-GB"))}`:"Not saved yet"}</span></div>
+  </div>`;
+  $("#saveProfile").onclick=async()=>{
+    gymData.profile={name:$("#profileName").value.trim(),age:+$("#profileAge").value||"",sex:$("#profileSex").value,
+      weightKg:+$("#profileWeight").value||"",heightCm:+$("#profileHeight").value||"",trainingYears:+$("#profileYears").value||"",
+      daysPerWeek:+$("#profileDays").value||4,sessionMinutes:+$("#profileMinutes").value||60,goal:$("#profileGoal").value.trim()};
+    await saveGymData("Update gym profile"); renderAll();
+  };
+}
+function radarChart(items){
+  if(items.length<3)return "";
+  const cx=160,cy=150,R=105,n=items.length;
+  const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [cx+Math.cos(a)*R*v/100,cy+Math.sin(a)*R*v/100]};
+  const grid=[25,50,75,100].map(v=>`<polygon points="${items.map((_,i)=>pt(i,v).join(",")).join(" ")}" fill="none" stroke="#2a3763"/>`).join("");
+  const shape=items.map((x,i)=>pt(i,x.percentile).join(",")).join(" ");
+  const labels=items.map((x,i)=>{const [lx,ly]=pt(i,118);return `<text x="${lx}" y="${ly}" text-anchor="middle" class="clabel" style="text-transform:capitalize">${esc(x.category)} ${fmt(x.percentile)}</text>`}).join("");
+  return `<svg viewBox="0 0 320 300" style="width:100%;max-width:340px;height:auto">${grid}
+    <polygon points="${shape}" fill="rgba(126,232,199,.22)" stroke="#7ee8c7" stroke-width="2.5"/>${labels}</svg>`;
+}
+function renderPercentiles(){
+  const p=gymData.profile,items=categoryPercentiles(p);
+  if(!p.age||!p.weightKg||!items.length){
+    $("#percentileSection").innerHTML=`<div class="card"><h2>Strength percentile by muscle</h2>
+      <p class="sub">Add your age and bodyweight in <b>About you</b> above and this becomes a percentile chart versus regular lifters of similar age and weight.</p></div>`;return;
+  }
+  const overallPct=items.reduce((a,x)=>a+x.percentile,0)/items.length;
+  $("#percentileSection").innerHTML=`<div class="card">
+    <div class="row spread"><div><h2>Strength percentile by muscle</h2>
+    <p class="sub" style="margin:0">Versus regular lifters of similar age (${esc(p.age)}) and bodyweight (${esc(p.weightKg)} kg). Every exercise in the category contributes; recent exercises carry more weight.</p></div>
+    <div style="text-align:right"><div class="eyebrow">Overall percentile</div><div style="font-size:34px;font-weight:900">${fmt(overallPct)}<span class="small muted">th</span></div><div class="level">${percentileLevel(overallPct)}</div></div></div>
+    <div class="radarWrap" style="margin-top:10px"><div>${radarChart(items)}</div><div>
+      ${items.map(x=>`<div class="pctrow"><b style="text-transform:capitalize">${esc(x.category)}</b>
+        <div class="pcttrack"><div class="pctmarker" style="left:${clamp(x.percentile,1,99)}%" title="${esc(x.category)}: ${fmt(x.percentile)}th percentile"></div></div>
+        <div><b>${fmt(x.percentile)}th</b><div class="level small">${percentileLevel(x.percentile)}</div></div></div>
+        <details><summary class="small muted" style="cursor:pointer">${x.exercisesUsed}/${x.exercisesTotal} exercises counted · freshest ${x.freshestDays}d ago · show contributions</summary>
+        <div class="contrib" style="margin:8px 0">${x.parts.map(part=>{
+          const share=part.weight/x.parts.reduce((a,q)=>a+q.weight,0)*100;
+          return `${esc(part.exercise)} — ${fmt(part.percentile)}th · weight ${fmt(share)}% · ${part.ageDays}d ago · ${fmt(part.current,1)} ${esc(part.unit)}`}).join("<br>")}</div></details>`).join("")}
+      <div class="pctscale"><span>0</span><span>20 Novice</span><span>50 Intermediate</span><span>80 Advanced</span><span>95 Elite</span><span>100</span></div>
+    </div></div>
+    <p class="small muted">Method: 3×10-equivalent → estimated 1RM → load/bodyweight, with allometric bodyweight scaling and age-graded standards; machine/cable movements use movement-specific anchors. Treat it as a well-structured estimate, not a laboratory ranking — technique and machine leverage vary.</p>
+  </div>`;
 }
 function renderOverall(){
   const asOf=maxDate(),from=addDays(asOf,-selectedRange);
@@ -532,14 +723,20 @@ function renderOverall(){
     if(d<from)continue; const o=overall(d); if(Number.isFinite(o.composite))points.push({x:d,y:o.composite});
   }
   if(!points.length||points.at(-1).x<asOf)points.push({x:asOf,y:overall(asOf).composite});
+  const sets=setsStats(asOf),maxSets=Math.max(96,...sets.weekly.map(w=>w.sets));
   $("#overallSection").innerHTML=`<div class="card"><h2>Overall strength + consistency</h2>
     <p class="sub">Weekly composite score. A dip can mean weaker lifts, missed weeks, or both — the heatmap underneath shows which.</p>
     ${lineChart(points,{label:"overall score"})}
+    <h3 style="margin-top:16px">Sets per week <span class="pill ${sets.avg4<36?"bad":sets.avg4<60?"warn":"good"}">avg ${fmt(sets.avg4)}/week · ${setsLabel(sets.avg4)}</span></h3>
+    <p class="small muted" style="margin:0">Colour: <span class="neg">red &lt;36</span> · <span class="warn">amber 36–59</span> · <span class="pos">green 60–83</span> · <span class="pos">bright 84+</span>. Your 4-day, 8-exercise plan targets about 96 sets/week.</p>
+    <div class="weekbars">${sets.weekly.map(w=>`<div class="weekbar" title="Week ending ${niceDate(w.end)}: ${w.sets} sets">
+      <b class="small">${w.sets}</b><i class="${setsClass(w.sets)}" style="height:${Math.max(5,w.sets/maxSets*82)}px"></i>
+      <span>${w.end.toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"})}</span></div>`).join("")}</div>
     <h3 style="margin-top:16px">Consistency calendar</h3>${heatmap()}</div>`;
   requestAnimationFrame(()=>{const h=$("#heatWrap");if(h)h.scrollLeft=h.scrollWidth});
 }
 function renderCategories(){
-  const o=overall();
+  const o=overall(),pcts=Object.fromEntries(categoryPercentiles().map(x=>[x.category,x.percentile])),sets=setsStats();
   $("#categorySection").innerHTML=`<div class="card"><h2>Muscle groups</h2>
     <p class="sub">100 = early baseline. “Recent” compares the last 8 weeks with the previous 8. Tap a card to filter exercises.</p>
     <div class="grid cats">${o.cats.map(x=>{
@@ -549,7 +746,9 @@ function renderCategories(){
       return `<button type="button" class="card flat catcard" style="margin:0" data-goto-cat="${x.cat}">
         <div class="row spread"><b style="text-transform:capitalize">${esc(x.cat)}</b><span class="pill ${chg>3?"good":chg<-3?"bad":""}">${pct(chg)}</span></div>
         <div class="idx">${fmt(x.index)}</div><div class="bar"><i style="width:${clamp(x.index/2,4,100)}%"></i></div>
-        <div class="small muted">${x.used} active exercises${x.stale?` · ${x.stale} fading`:""}<br>Last trained ${niceDate(new Date(last))}</div></button>`}).join("")}
+        <div class="small muted">${Number.isFinite(pcts[x.cat])?`<b style="color:var(--text)">${fmt(pcts[x.cat])}th percentile</b> · ${percentileLevel(pcts[x.cat])}<br>`:""}
+        ${fmt(sets.byCategory[x.cat]||0,1)} sets/week (4-wk avg)<br>
+        ${x.used} active exercises${x.stale?` · ${x.stale} fading`:""}<br>Last trained ${niceDate(new Date(last))}</div></button>`}).join("")}
     </div></div>`;
   $$("[data-goto-cat]").forEach(b=>b.onclick=()=>{selectedCategory=b.dataset.gotoCat;renderAll();$("#exerciseSection").scrollIntoView({behavior:"smooth"})});
 }
@@ -572,7 +771,7 @@ function renderExercises(){
         <tbody>${recent.map(p=>`<tr><td>${niceDate(p.date)}</td><td>${fmt(p.score,1)} ${esc(ex.unit)}</td><td>${p.sets}</td><td>${p.volume?fmt(p.volume)+" lb-reps":"—"}</td></tr>`).join("")}</tbody></table>
         </div></details>`}).join("")||`<p class="muted">No exercises in this category yet.</p>`}</div>`;
 }
-function renderAll(){if(!rows.length)return;renderChips();renderSummary();renderOverall();renderCategories();renderExercises();renderManual()}
+function renderAll(){if(!rows.length)return;renderChips();renderSummary();renderAbout();renderPercentiles();renderStoredAi();renderOverall();renderCategories();renderExercises();renderManual();renderRecommendation()}
 
 /* ---------- log editor ---------- */
 function catalogue(){
@@ -637,22 +836,34 @@ function addToDraft(entry){
 }
 function renderManual(){
   if(!$("#manualList"))return;
-  const items=catalogue().filter(x=>x.category===manualCategory);
-  $("#manualList").innerHTML=items.map(item=>{
+  const q=manualSearchText.trim().toLowerCase();
+  const items=catalogue().filter(x=>x.category===manualCategory&&(!q||x.name.toLowerCase().includes(q)));
+  const selectedCount=draft.filter(e=>e.category===manualCategory).length;
+  $("#manualList").innerHTML=`<p class="small muted">${selectedCount} selected in ${esc(manualCategory)} · ${draft.length} exercises total this day. Sets open directly under each ticked exercise.</p>`+
+  (items.map(item=>{
     const ex=exercises.find(e=>e.name.toLowerCase()===item.name.toLowerCase());
-    const c=ex?exerciseCurrent(ex):null,checked=draft.some(e=>e.name.toLowerCase()===item.name.toLowerCase());
-    return `<div class="manualrow"><div class="row spread">
+    const c=ex?exerciseCurrent(ex):null;
+    const draftIdx=draft.findIndex(e=>e.name.toLowerCase()===item.name.toLowerCase());
+    const checked=draftIdx>=0,entry=checked?draft[draftIdx]:null;
+    const suggested=c&&ex.unit.startsWith("lbs")?Math.round(c.cur*(c.change>3?1.025:1)/2.5)*2.5:null;
+    return `<div class="manualrow ${checked?"selected":""}"><div class="row spread">
       <label class="row" style="margin:0;color:var(--text);font-size:15px">
         <input class="check" type="checkbox" data-manual-check="${esc(item.name)}" ${checked?"checked":""}> ${esc(item.name)}</label>
-      <span class="pill">${c?`Last best est. ${fmt(c.cur,1)} ${esc(ex.unit)}`:"No history yet"}</span></div>
-      <details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">Expand sets ${c?`· best ever ${fmt(ex.best,1)} ${esc(ex.unit)} · last ${niceDate(c.last.date)}`:""}</summary>
-      <div class="small muted" style="margin-top:8px">${checked?"This exercise is in the day list above — edit its sets there.":"Tick the checkbox to add it with 3 pre-filled sets, then edit above."}</div></details></div>`;
-  }).join("");
+      <span class="pill ${c&&c.age<=7?"good":c&&c.age>45?"warn":""}">${c?`Last best est. ${fmt(c.cur,1)} ${esc(ex.unit)} · ${c.age}d ago`:"No history yet"}</span></div>
+      ${c?`<div class="small muted" style="margin-top:6px">Best ever ${fmt(ex.best,1)} ${esc(ex.unit)} · index ${fmt(c.index)} · recent ${pct(c.change)}${suggested?` · suggested today <b style="color:var(--text)">${fmt(suggested,1)} lbs × 10</b>`:""}</div>`:""}
+      ${checked?`<div class="inlineSets">
+        ${entry.sets.map((s,j)=>setEditor(draftIdx,j,s,entry.category)).join("")}
+        <div class="row"><button type="button" class="btn secondary" data-add-set="${draftIdx}">+ Add set</button>
+        <span class="small muted">${entry.sets.length} sets · edits save with the day below</span></div>
+      </div>`:""}
+    </div>`;
+  }).join("")||`<p class="muted">No exercises match that search.</p>`);
   $$("[data-manual-check]").forEach(box=>box.onchange=()=>{
     const item=catalogue().find(x=>x.name===box.dataset.manualCheck);
-    if(box.checked)addToDraft({name:item.name,category:item.category,sets:lastSetsFor(item.name)});
+    if(box.checked){draft.push({name:item.name,category:item.category,sets:lastSetsFor(item.name)});renderDraft();renderManual()}
     else{draft=draft.filter(e=>e.name.toLowerCase()!==item.name.toLowerCase());renderDraft();renderManual()}
   });
+  bindDraftEditors();
 }
 /* describe parser */
 function norm(s){return s.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
@@ -717,6 +928,7 @@ $("#parseDescribe").onclick=()=>{
 };
 $("#modeDescribe").onclick=()=>{$("#modeDescribe").classList.add("active");$("#modeManual").classList.remove("active");$("#describePanel").classList.remove("hidden");$("#manualPanel").classList.add("hidden")};
 $("#modeManual").onclick=()=>{$("#modeManual").classList.add("active");$("#modeDescribe").classList.remove("active");$("#manualPanel").classList.remove("hidden");$("#describePanel").classList.add("hidden");renderManual()};
+$("#manualSearch").oninput=e=>{manualSearchText=e.target.value;renderManual()};
 $("#logDate").onchange=e=>setLogDate(e.target.value);
 $("#prevDay").onclick=()=>setLogDate(isoDate(addDays(parseISO($("#logDate").value),-1)));
 $("#nextDay").onclick=()=>setLogDate(isoDate(addDays(parseISO($("#logDate").value),1)));
@@ -749,6 +961,29 @@ async function githubApi(path,options={}){
   if(!res.ok)throw new Error(data.message||`GitHub error ${res.status}`);
   return data;
 }
+const b64EncodeText=text=>btoa(unescape(encodeURIComponent(text)));
+const b64DecodeText=text=>decodeURIComponent(escape(atob(text.replace(/\n/g,""))));
+async function saveGymData(message="Update gym data"){
+  gymData.updatedAt=new Date().toISOString();
+  localStorage.setItem("museGymDataLocal",JSON.stringify(gymData));
+  if(!secrets.githubToken){toast("Saved on this device. Add a GitHub token in Setup to sync gym-data.json across devices.");return false}
+  try{
+    const {owner,repo,branch}=secrets.config,path="gym-data.json";
+    let sha=null,latest=null;
+    try{const file=await githubApi(`/repos/${owner}/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`);
+      sha=file.sha;latest=JSON.parse(b64DecodeText(file.content))}catch(e){if(!/not found/i.test(e.message))throw e}
+    if(latest){ // merge reviews so another device's review is not overwritten
+      const ids=new Set(gymData.reviews.map(r=>r.id));
+      for(const r of latest.reviews||[])if(!ids.has(r.id))gymData.reviews.push(r);
+      gymData.reviews.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    }
+    await githubApi(`/repos/${owner}/${repo}/contents/${path}`,{method:"PUT",
+      body:JSON.stringify({message,branch,...(sha?{sha}:{}),content:b64EncodeText(JSON.stringify(gymData,null,2)+"\n")})});
+    localStorage.setItem("museGymDataLocal",JSON.stringify(gymData));
+    toast("Saved to gym-data.json — visible on your other devices after Pages redeploys");
+    return true;
+  }catch(err){toast(`gym-data.json sync failed: ${err.message}. Saved locally instead.`,true);return false}
+}
 $("#saveDay").onclick=async()=>{
   const btn=$("#saveDay");
   if(!secrets.githubToken){downloadCsv();toast("No GitHub token saved yet — downloaded updated CSV instead");return}
@@ -767,42 +1002,220 @@ $("#saveDay").onclick=async()=>{
   finally{btn.disabled=false;btn.textContent="Save day to GitHub"}
 };
 
-/* ---------- Claude AI review (on demand only) ---------- */
-function aiPayload(){
-  const o=overall();
-  return {
-    asOf:isoDate(maxDate()),overallScore:Math.round(o.composite),strengthIndex:Math.round(o.strength),
-    consistency:{sessionsPerWeek28d:+o.cons.spw.toFixed(2),sessionsPerWeek84d:+o.cons.spw12.toFixed(2),totalWorkoutDays:o.cons.total,daysSinceLast:o.cons.sinceLast},
+/* ---------- Claude AI review & recommendations (on demand only) ---------- */
+const AI_MODEL="claude-haiku-5-5"; // cheapest Claude model; temperature/top_p/top_k are not sent (deprecated on this model)
+function snapshotStats(){
+  const o=overall(),sets=setsStats(),pcts=categoryPercentiles();
+  return {date:isoDate(maxDate()),overallScore:+o.composite.toFixed(1),strengthIndex:+o.strength.toFixed(1),
+    consistencyPerWeek:+o.cons.spw.toFixed(2),averageSetsPerWeek4:+sets.avg4.toFixed(1),averageSetsPerWeek12:+sets.avg12.toFixed(1),
     medianExerciseChange8wPct:+recentChange().toFixed(1),
-    muscles:o.cats.map(x=>({muscle:x.cat,index:Math.round(x.index),
-      recentChangePct:+(median(exercises.filter(e=>e.category===x.cat).map(e=>exerciseCurrent(e)?.change).filter(Number.isFinite))||0).toFixed(1)})),
+    overallPercentile:pcts.length?+(pcts.reduce((a,x)=>a+x.percentile,0)/pcts.length).toFixed(1):null,
+    categoryPercentiles:Object.fromEntries(pcts.map(x=>[x.category,+x.percentile.toFixed(1)])),
+    categoryIndex:Object.fromEntries(o.cats.map(x=>[x.cat,+x.index.toFixed(1)])),
+    setsPerWeekByCategory:Object.fromEntries(Object.entries(sets.byCategory).map(([k,v])=>[k,+v.toFixed(1)]))};
+}
+function recentHistory(days=21){
+  const from=addDays(maxDate(),-days),byDay=new Map();
+  for(const r of rows.filter(r=>r.dateObj>from)){
+    const k=isoDate(r.dateObj);if(!byDay.has(k))byDay.set(k,{});
+    const day=byDay.get(k);day[r.exercise]=(day[r.exercise]||0)+1;
+  }
+  return [...byDay.entries()].map(([date,ex])=>({date,exercises:Object.entries(ex).map(([name,sets])=>({name,sets}))}));
+}
+function aiPayload(){
+  const pcts=categoryPercentiles();
+  return {asOf:isoDate(maxDate()),profile:gymData.profile,constraints:{daysPerWeek:gymData.profile.daysPerWeek||4,
+      sessionMinutes:gymData.profile.sessionMinutes||60,exercisesPerSession:8,setsPerExercise:3,repsPerSet:10},
+    stats:snapshotStats(),
+    percentileMethod:"All exercises in each category contribute; recency-weighted (60-day half-life), age/bodyweight adjusted estimate vs regular lifters.",
+    categories:pcts.map(x=>({category:x.category,percentile:+x.percentile.toFixed(1),level:percentileLevel(x.percentile),
+      contributions:x.parts.map(p=>({exercise:p.exercise,percentile:+p.percentile.toFixed(0),daysAgo:p.ageDays,current3x10Eq:+p.current.toFixed(1),unit:p.unit}))})),
     exercises:exercises.filter(e=>e.category!=="cardio").map(e=>{const c=exerciseCurrent(e);return{
-      exercise:e.name,muscle:e.category,current3x10Eq:+(c?.cur||0).toFixed(1),unit:e.unit,index:Math.round(c?.index||0),
-      change8wPct:Number.isFinite(c?.change)?+c.change.toFixed(1):null,daysSinceLast:c?.age,sessions:c?.sessions}}),
-    note:"Index 100 = early baseline. Weighted score is estimated lbs for 3 sets of 10. BW is reps."
+      exercise:e.name,muscle:e.category,current3x10Eq:+(c?.cur||0).toFixed(1),unit:e.unit,best:+(e.best||0).toFixed(1),
+      index:Math.round(c?.index||0),change8wPct:Number.isFinite(c?.change)?+c.change.toFixed(1):null,
+      daysSinceLast:c?.age,sessions:c?.sessions}}),
+    recentHistory:recentHistory(21),
+    note:"Weighted score is estimated lbs for 3 sets of 10. Index 100 = early baseline. BW = bodyweight reps."};
+}
+function reviewPrompt(){
+  return `You are an expert, evidence-based strength coach. Review my training data below. Be specific and curated, not generic. Do not diagnose medical issues.
+
+Return ONLY valid JSON (no markdown fences) with exactly this shape:
+{"verdict":"2 concise lines","progressing":["..."],"lagging":["..."],"categoryNotes":[{"category":"chest","percentile":0,"assessment":"what this percentile means and the limiting factor","action":"specific next step"}],"next4Weeks":["..."],"consistencyFix":"one practical fix","plan7Day":[{"day":"Day 1","focus":"Upper strength","exercises":[{"name":"...","category":"chest","sets":3,"reps":10,"weightLbs":0,"note":"..."}]},{"day":"Day 2","focus":"Rest / walk","exercises":[]}],"recommendedWorkout":{"title":"Next session","focus":"...","estimatedMinutes":55,"rationale":"why these exercises, based on freshness, lagging categories and recent history","exercises":[{"name":"...","category":"chest","sets":3,"reps":10,"weightLbs":0,"note":"..."}]}}
+
+Rules:
+- Exactly 7 entries in plan7Day, with ${gymData.profile.daysPerWeek||4} training days and rest/active-recovery days between them.
+- Each training day: maximum 8 exercises, 3 sets each, about 10 reps, fits ${gymData.profile.sessionMinutes||60} minutes.
+- Include a realistic weightLbs for every weighted exercise, based on my current 3x10-equivalent values: progress about 2.5% where I am progressing, repeat where stale, reduce slightly where declining. Use 0 only for bodyweight work.
+- Prefer exercises already in my history; introduce at most one new exercise per day and say why.
+- In categoryNotes, cover every category supplied, use the supplied percentile, and explain balance/imbalance between categories.
+- Keep the whole reply compact.
+
+MY DATA:
+${JSON.stringify(aiPayload())}`;
+}
+function workoutPrompt(){
+  return `You are an expert strength coach. Recommend my next workout from the data below. I can train ${gymData.profile.daysPerWeek||4} days/week, ${gymData.profile.sessionMinutes||60} minutes/session, about 8 exercises x 3 sets x 10 reps. Avoid repeating muscles trained in the last 48 hours unless clearly recovered, prioritise lagging/stale categories, and include realistic weights based on my current 3x10-equivalent values (+2.5% if progressing, repeat if stale, slightly less if declining; 0 only for bodyweight).
+
+Return ONLY valid JSON (no markdown fences):
+{"title":"Next session","focus":"...","estimatedMinutes":55,"rationale":"...","exercises":[{"name":"...","category":"chest","sets":3,"reps":10,"weightLbs":0,"note":"..."}]}
+
+MY DATA:
+${JSON.stringify(aiPayload())}`;
+}
+async function copyText(text,label){
+  try{await navigator.clipboard.writeText(text);toast(`${label} copied — paste it into free Claude chat`)}
+  catch{const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();
+    document.execCommand("copy");ta.remove();toast(`${label} copied — paste it into free Claude chat`)}
+}
+$("#copyPrompt").onclick=()=>copyText(reviewPrompt(),"AI review prompt");
+$("#copyWorkoutPrompt").onclick=()=>copyText(workoutPrompt(),"Workout prompt");
+async function callClaude(prompt,maxTokens=1500){
+  if(!secrets.claudeKey)throw new Error("Add your Claude API key in Setup first");
+  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{
+    "content-type":"application/json","x-api-key":secrets.claudeKey,"anthropic-version":"2023-06-01",
+    "anthropic-dangerous-direct-browser-access":"true"},
+    body:JSON.stringify({model:AI_MODEL,max_tokens:maxTokens,
+      system:"You are a concise, evidence-based strength coach. Follow the requested JSON shape exactly.",
+      messages:[{role:"user",content:prompt}]})});
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error?.message||`Claude error ${res.status}`);
+  const text=(data.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("\n");
+  const inp=data.usage?.input_tokens||0,out=data.usage?.output_tokens||0;
+  const costUsd=(inp*0.10+out*0.50)/1000000;
+  return {text,usage:{inputTokens:inp,outputTokens:out,costUsd}};
+}
+function parseJsonReply(text){
+  const clean=text.replace(/```json|```/g,"").trim();
+  try{return JSON.parse(clean)}catch{}
+  const a=clean.indexOf("{"),b=clean.lastIndexOf("}");
+  if(a>=0&&b>a)return JSON.parse(clean.slice(a,b+1));
+  throw new Error("Claude did not return readable JSON. Try Review again, or use Copy prompt in free Claude chat.");
+}
+function exerciseRows(list){
+  return (list||[]).map(e=>`<div class="planEx"><b>${esc(e.name)}<div class="small muted" style="font-weight:500">${esc(e.category||"")}${e.note?` · ${esc(e.note)}`:""}</div></b>
+    <span>${e.sets||3} × ${e.reps||10}<br><b style="color:var(--text)">${+e.weightLbs?fmt(+e.weightLbs,1)+" lbs":"BW"}</b></span></div>`).join("");
+}
+function renderPlan(plan){
+  if(!plan?.length)return "";
+  return `<h3 style="margin-top:16px">7-day plan</h3><div class="planGrid">${plan.map(d=>`
+    <div class="planDay ${d.exercises?.length?"":"rest"}"><div class="eyebrow">${esc(d.day||"")}</div>
+    <h3>${esc(d.focus||"Training")}</h3>${d.exercises?.length?exerciseRows(d.exercises):`<p class="sub">Rest, walk, mobility.</p>`}</div>`).join("")}</div>`;
+}
+function renderWorkoutCard(rec,sourceLabel){
+  if(!rec)return `<p class="muted">No recommendation yet. Use Smart pick for a free instant suggestion, or AI recommend for a Claude-coached session.</p>`;
+  return `<div class="planDay"><div class="row spread"><div><div class="eyebrow">${esc(sourceLabel||rec.source||"Recommended")}${rec.date?` · ${esc(rec.date)}`:""}</div>
+    <h3>${esc(rec.title||"Next session")} — ${esc(rec.focus||"")}</h3></div>
+    <span class="pill">${rec.estimatedMinutes||55} min · ${(rec.exercises||[]).length} exercises</span></div>
+    ${rec.rationale?`<p class="sub">${esc(rec.rationale)}</p>`:""}${exerciseRows(rec.exercises)}
+    <div class="row" style="margin-top:12px"><button class="btn" id="addRecommendation" type="button">Add this workout to the selected day</button></div></div>`;
+}
+function bindRecommendationButton(){
+  const b=$("#addRecommendation");if(!b)return;
+  b.onclick=()=>{
+    const rec=gymData.latestRecommendation;if(!rec)return;
+    for(const e of rec.exercises||[]){
+      const hit=matchExercise(e.name);
+      const sets=Array.from({length:e.sets||3},()=>({weight:+e.weightLbs||0,reps:e.reps||10}));
+      const existing=draft.find(x=>x.name.toLowerCase()===hit.name.toLowerCase());
+      if(existing)existing.sets=sets;else draft.push({name:hit.name,category:e.category||hit.category,sets});
+    }
+    renderDraft();renderManual();toast("Recommended workout added — check weights, then Save day to GitHub");
+    $("#draftList").scrollIntoView({behavior:"smooth"});
   };
 }
+function renderRecommendation(){
+  const el=$("#recommendationOutput");if(!el)return;
+  el.innerHTML=renderWorkoutCard(gymData.latestRecommendation);
+  bindRecommendationButton();
+}
+function renderStoredAi(){
+  const out=$("#aiOutput"),hist=$("#aiHistory");if(!out||!hist)return;
+  const latest=[...(gymData.reviews||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))).at(-1);
+  if(!latest){
+    out.innerHTML=`<p class="muted">No AI review saved yet. The first review will be stored in gym-data.json and shown here on every device until you run the next one. Previously it was stored only in one browser, which is why another device could not see it.</p>`;
+    hist.innerHTML="";return;
+  }
+  const r=latest.review||{};
+  out.innerHTML=`
+    <div class="row spread"><span class="pill good">Latest review · ${esc(latest.date)}</span>
+    <span class="small muted">${esc(latest.model||AI_MODEL)} · ${latest.usage?`${fmt(latest.usage.inputTokens)} in + ${fmt(latest.usage.outputTokens)} out · $${(+latest.usage.costUsd||0).toFixed(5)}`:""}</span></div>
+    <h3 style="margin-top:12px">${esc(r.verdict||latest.text||"")}</h3>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:10px">
+      <div><h3>Progressing</h3><ul class="tight">${(r.progressing||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+      <div><h3>Lagging / watch</h3><ul class="tight">${(r.lagging||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+      <div><h3>Next 4 weeks</h3><ul class="tight">${(r.next4Weeks||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+      ${r.consistencyFix?`<p class="sub"><b>Consistency fix:</b> ${esc(r.consistencyFix)}</p>`:""}</div>
+    </div>
+    ${(r.categoryNotes||[]).length?`<h3 style="margin-top:14px">Category-by-category</h3>
+      <div class="planGrid">${r.categoryNotes.map(c=>`<div class="planDay"><div class="row spread"><b style="text-transform:capitalize">${esc(c.category)}</b>
+      <span class="pill">${fmt(+c.percentile)}th percentile</span></div><p class="sub">${esc(c.assessment||"")}</p><p class="sub"><b>Action:</b> ${esc(c.action||"")}</p></div>`).join("")}</div>`:""}
+    ${renderPlan(r.plan7Day)}
+    ${r.recommendedWorkout?`<h3 style="margin-top:16px">Recommended next workout</h3>${renderWorkoutCard({...r.recommendedWorkout,date:latest.date},"From latest AI review")}`:""}`;
+  const reviews=[...(gymData.reviews||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const pctPoints=reviews.filter(x=>Number.isFinite(x.stats?.overallPercentile)).map(x=>({x:parseISO(x.date),y:x.stats.overallPercentile}));
+  const scorePoints=reviews.filter(x=>Number.isFinite(x.stats?.overallScore)).map(x=>({x:parseISO(x.date),y:x.stats.overallScore}));
+  hist.innerHTML=`<details class="ex" style="margin-top:16px"><summary><div><b>AI review history &amp; stat trends</b>
+    <div class="small muted">${reviews.length} review(s) stored in gym-data.json</div></div><span class="pill">Expand</span></summary>
+    <div class="exbody">
+      ${pctPoints.length>1?`<h3>Overall percentile trend</h3>${lineChart(pctPoints,{height:150,label:"percentile"})}`:""}
+      ${scorePoints.length>1?`<h3>Overall score trend</h3>${lineChart(scorePoints,{height:150,label:"overall score"})}`:""}
+      <table><thead><tr><th>Date</th><th>Overall</th><th>Percentile</th><th>Sets/wk</th><th>Verdict</th></tr></thead>
+      <tbody>${[...reviews].reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${fmt(x.stats?.overallScore,1)}</td>
+      <td>${Number.isFinite(x.stats?.overallPercentile)?fmt(x.stats.overallPercentile)+"th":"—"}</td>
+      <td>${fmt(x.stats?.averageSetsPerWeek4,1)}</td><td>${esc(x.review?.verdict||"")}</td></tr>`).join("")}</tbody></table>
+    </div></details>`;
+  bindRecommendationButton();
+}
 $("#aiButton").onclick=async()=>{
-  if(!secrets.claudeKey){toast("Add your Claude API key in Setup first",true);switchTab("setup");return}
   const btn=$("#aiButton");btn.disabled=true;btn.textContent="Claude is reviewing…";
-  $("#aiOutput").innerHTML=`<p class="muted">Sending only the compact summary…</p>`;
+  $("#aiOutput").innerHTML=`<p class="muted">Sending a compact summary to ${AI_MODEL}…</p>`;
   try{
-    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{
-      "content-type":"application/json","x-api-key":secrets.claudeKey,"anthropic-version":"2023-06-01",
-      "anthropic-dangerous-direct-browser-access":"true"},
-      body:JSON.stringify({model:"claude-haiku-5-5",max_tokens:650,temperature:0.3,
-        system:"You are a concise strength coach. Use only the supplied summary. Do not diagnose. Be specific, encouraging and practical.",
-        messages:[{role:"user",content:`Review this training progress and give: 1) verdict in 2 lines, 2) what is progressing, 3) what is lagging/stale, 4) next 4 weeks plan with simple progression rules, 5) one consistency fix. Keep under 450 words.\n\n${JSON.stringify(aiPayload())}`}]})});
-    const data=await res.json();
-    if(!res.ok)throw new Error(data.error?.message||`Claude error ${res.status}`);
-    const text=data.content.filter(x=>x.type==="text").map(x=>x.text).join("\n");
-    const inp=data.usage?.input_tokens||0,out=data.usage?.output_tokens||0;
-    const cost=(inp*0.10+out*0.50)/1000000;
-    const usage=`${inp} input + ${out} output tokens · about $${cost.toFixed(5)}`;
-    $("#aiOutput").innerHTML=`<div class="ai">${esc(text)}</div><p class="small muted">${esc(usage)} at Haiku 5.5 list prices. Saved on this device; it will not rerun automatically.</p>`;
-    localStorage.setItem("museGymAiReview",JSON.stringify({text,usage,when:new Date().toLocaleString("en-GB")}));
-  }catch(err){$("#aiOutput").innerHTML=`<div class="notice">AI review failed: ${esc(err.message)}</div>`}
+    const {text,usage}=await callClaude(reviewPrompt(),1600);
+    const review=parseJsonReply(text);
+    const entry={id:`review-${Date.now()}`,date:isoDate(new Date()),model:AI_MODEL,usage,stats:snapshotStats(),review};
+    gymData.reviews=[...(gymData.reviews||[]),entry];
+    if(review.recommendedWorkout)gymData.latestRecommendation={...review.recommendedWorkout,date:entry.date,source:"AI review"};
+    await saveGymData(`AI gym review ${entry.date}`);
+    renderStoredAi();renderRecommendation();
+    toast(`AI review saved · cost about $${usage.costUsd.toFixed(5)}`);
+  }catch(err){$("#aiOutput").innerHTML=`<div class="notice">AI review failed: ${esc(err.message)}</div>`;renderStoredAi()}
   finally{btn.disabled=false;btn.textContent="Review with Claude"}
+};
+function smartWorkout(){
+  const pcts=Object.fromEntries(categoryPercentiles().map(x=>[x.category,x.percentile]));
+  const scored=exercises.filter(e=>!["cardio","other"].includes(e.category)).map(ex=>{
+    const c=exerciseCurrent(ex);if(!c)return null;
+    const freshness=c.age<2?-40:c.age<4?0:Math.min(35,c.age); // recovered + stale bonus
+    const lag=Number.isFinite(pcts[ex.category])?(70-pcts[ex.category])*.35:0;
+    const trend=Number.isFinite(c.change)?clamp(c.change,-10,15):0;
+    return {ex,c,score:freshness+lag+trend+Math.min(12,c.sessions)};
+  }).filter(Boolean).sort((a,b)=>b.score-a.score);
+  const picked=[],perCat={};
+  for(const s of scored){if(picked.length>=8)break;if((perCat[s.ex.category]||0)>=2)continue;
+    picked.push(s);perCat[s.ex.category]=(perCat[s.ex.category]||0)+1}
+  const cats=[...new Set(picked.map(s=>s.ex.category))];
+  return {date:isoDate(new Date()),source:"Smart pick · free",title:"Next session",
+    focus:cats.slice(0,3).join(" + "),estimatedMinutes:55,
+    rationale:"Chosen locally from freshness, lagging percentiles, recent trend and training history. No AI cost.",
+    exercises:picked.map(({ex,c})=>({name:ex.name,category:ex.category,sets:3,reps:10,
+      weightLbs:ex.unit.startsWith("lbs")?Math.round(c.cur*(c.change>3?1.025:c.change<-3?.97:1)/2.5)*2.5:0,
+      note:`${c.age}d since last · recent ${pct(c.change)}`}))};
+}
+$("#smartWorkout").onclick=async()=>{
+  gymData.latestRecommendation=smartWorkout();
+  renderRecommendation();await saveGymData("Smart workout recommendation");
+};
+$("#aiWorkout").onclick=async()=>{
+  const btn=$("#aiWorkout");btn.disabled=true;btn.textContent="Claude is planning…";
+  try{
+    const {text,usage}=await callClaude(workoutPrompt(),900);
+    const rec=parseJsonReply(text);
+    gymData.latestRecommendation={...rec,date:isoDate(new Date()),source:"AI recommendation",usage};
+    await saveGymData("AI workout recommendation");
+    renderRecommendation();toast(`AI workout saved · cost about $${usage.costUsd.toFixed(5)}`);
+  }catch(err){toast(`AI recommendation failed: ${err.message}`,true)}
+  finally{btn.disabled=false;btn.textContent="AI recommend"}
 };
 
 /* ---------- setup & tabs ---------- */

@@ -16,7 +16,12 @@ It reads and updates `exercise.csv` in this repository.
 - **Chips, not dropdowns:** time range and muscle group are selectable chips.
 - **Exercise trends:** every exercise is listed with a sparkline; expand it for the full chart and recent sessions.
 - **Log tab:** pick a date, edit existing sets, describe a workout in plain text, or tick exercises manually by category.
-- **AI review:** optional Claude Haiku review, only when you tap the button. It sends a compact summary, not the raw CSV.
+- **About you:** age, sex, bodyweight, height, training years, goal, days/week and session length, saved in `gym-data.json`.
+- **Strength percentile by muscle:** radar + percentile bars versus regular lifters of similar age/bodyweight. Every exercise in a category contributes; recent exercises are weighted more (60-day half-life), with allometric bodyweight scaling and age-graded standards.
+- **Average sets/week:** colour-coded KPI and 12-week bar chart (red <36, amber 36–59, green 60–83, bright 84+), plus sets/week on each muscle card.
+- **AI review & 7-day plan:** optional Claude Haiku 5.5 review, only when you tap the button. It returns a structured verdict, category-by-category percentile assessment, next-4-weeks actions and a 7-day plan with exercises, sets, reps and weights. The review, date, usage and stats snapshot are appended to `gym-data.json`, displayed until the next review, and trended over time — so it is visible on every device.
+- **Copy prompt:** copy the exact AI review or workout prompt and paste it into free Claude chat instead of using the API.
+- **Recommended workout:** in the Log tab, get a free local Smart pick or an AI recommendation for 4 days/week, 45–60 minutes, about 8 exercises × 3 sets × 10 reps with weights, then add it to the selected day in one tap.
 
 ## Files
 
@@ -24,6 +29,7 @@ It reads and updates `exercise.csv` in this repository.
 |---|---|
 | `index.html` | The whole app (dashboard + logger + setup) |
 | `exercise.csv` | Your workout data — the single source of truth |
+| `gym-data.json` | About-you profile, AI review history with dates/stats, and the latest recommended workout |
 | `.github/workflows/pages.yml` | Validates the CSV and deploys GitHub Pages on every push |
 | `scripts/validate_csv.py` | CSV sanity check used by the workflow |
 
@@ -54,7 +60,7 @@ Every time `exercise.csv` or `index.html` changes on `main`, the workflow valida
 
 ### 2. Create a GitHub token so the page can save workouts
 
-The page needs permission to commit `exercise.csv`. Use a token that can touch **only this repo**:
+The page needs permission to commit `exercise.csv` and `gym-data.json`. Use a token that can touch **only this repo**:
 
 1. On GitHub, click your profile photo → **Settings**.
 2. Left sidebar, bottom: **Developer settings**.
@@ -74,7 +80,7 @@ On a new phone/browser, open the site, create the same password, and paste the t
 2. In the tracker, open **Setup**, paste the key, and **Save encrypted setup**.
 3. On the Progress tab, tap **Review with Claude** whenever you want a review. Nothing is sent until you tap.
 
-Cost maths: the app uses Claude Haiku 5.5 (`claude-haiku-5-5`), listed at $0.10 per million input tokens and $0.50 per million output tokens, sends roughly 1,500 input tokens of summary, and caps the reply at 650 tokens. That is about **$0.0005 per review** — weekly reviews cost roughly **2–3 cents a year**, so $1 should last years. Prices can change; the app shows the actual token usage after each review.
+Cost maths: the app uses Claude Haiku 5.5 (`claude-haiku-5-5`), the cheapest Claude model, listed at $0.10 per million input tokens and $0.50 per million output tokens for prompts under 100K tokens. A full review is roughly 5,000 input + up to 1,600 output tokens, about **$0.0013 per review** — weekly reviews cost roughly **7 cents a year**, so $1 should last well over a decade. Prices can change; the app shows actual usage and cost after each review. Note: Haiku 5.5 rejects `temperature`/`top_p`/`top_k`, so the app does not send them.
 
 ### 4. Daily use
 
@@ -100,7 +106,7 @@ Cost maths: the app uses Claude Haiku 5.5 (`claude-haiku-5-5`), listed at $0.10 
 
 ## Privacy — please read
 
-- If this repository is **public**, `exercise.csv` and the Pages site are readable by anyone with the link. The password stops casual opening of the page and protects your saved token/API key on your device, but it cannot make a public CSV private.
+- If this repository is **public**, `exercise.csv`, `gym-data.json` (including About-you details and AI reviews) and the Pages site are readable by anyone with the link. The password stops casual opening of the page and protects your saved token/API key on your device, but it cannot make a public CSV private.
 - If you want the data private, make the repository private and use a host with access control, or accept that GitHub Pages sites are generally public.
 - Never paste your GitHub token or Claude key into the repository, an issue, or a chat. If one leaks, revoke it immediately in GitHub/Anthropic settings and create a new one.
 - Forgot the page password? Use **Reset this device** on the lock screen. That only deletes the encrypted setup in that browser; your GitHub data is untouched. You will need to paste the token/key again.

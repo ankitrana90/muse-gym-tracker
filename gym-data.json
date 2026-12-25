@@ -1,0 +1,17 @@
+{
+    "latestRecommendation": null,
+    "profile": {
+        "age": "",
+        "daysPerWeek": 4,
+        "goal": "Build strength and consistency",
+        "heightCm": "",
+        "name": "",
+        "sessionMinutes": 60,
+        "sex": "male",
+        "trainingYears": "",
+        "weightKg": ""
+    },
+    "reviews": [],
+    "updatedAt": null,
+    "version": 1
+}
