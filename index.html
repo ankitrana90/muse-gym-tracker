@@ -1054,14 +1054,22 @@ Rules:
 MY DATA:
 ${JSON.stringify(aiPayload())}`;
 }
+function workoutPayload(){
+  const p=aiPayload();
+  return {asOf:p.asOf,profile:p.profile,constraints:p.constraints,stats:p.stats,
+    categories:p.categories.map(c=>({category:c.category,percentile:c.percentile,level:c.level})),
+    exercises:p.exercises.map(e=>({exercise:e.exercise,muscle:e.muscle,current3x10Eq:e.current3x10Eq,unit:e.unit,
+      change8wPct:e.change8wPct,daysSinceLast:e.daysSinceLast})),
+    recentHistory:recentHistory(14)};
+}
 function workoutPrompt(){
-  return `You are an expert strength coach. Recommend my next workout from the data below. I can train ${gymData.profile.daysPerWeek||4} days/week, ${gymData.profile.sessionMinutes||60} minutes/session, about 8 exercises x 3 sets x 10 reps. Avoid repeating muscles trained in the last 48 hours unless clearly recovered, prioritise lagging/stale categories, and include realistic weights based on my current 3x10-equivalent values (+2.5% if progressing, repeat if stale, slightly less if declining; 0 only for bodyweight).
+  return `You are an expert strength coach. Recommend my next workout from the data below. I can train ${gymData.profile.daysPerWeek||4} days/week, ${gymData.profile.sessionMinutes||60} minutes/session, about 8 exercises x 3 sets x 10 reps. Avoid repeating muscles trained in the last 48 hours unless clearly recovered, prioritise lagging/stale categories, and include realistic weights based on my current 3x10-equivalent values (+2.5% if progressing, repeat if stale, slightly less if declining; 0 only for bodyweight). Keep rationale under 60 words and each note under 8 words.
 
-Return ONLY valid JSON (no markdown fences):
+Return ONLY valid JSON (no markdown fences, no commentary):
 {"title":"Next session","focus":"...","estimatedMinutes":55,"rationale":"...","exercises":[{"name":"...","category":"chest","sets":3,"reps":10,"weightLbs":0,"note":"..."}]}
 
 MY DATA:
-${JSON.stringify(aiPayload())}`;
+${JSON.stringify(workoutPayload())}`;
 }
 async function copyText(text,label){
   try{await navigator.clipboard.writeText(text);toast(`${label} copied — paste it into free Claude chat`)}
@@ -1070,27 +1078,81 @@ async function copyText(text,label){
 }
 $("#copyPrompt").onclick=()=>copyText(reviewPrompt(),"AI review prompt");
 $("#copyWorkoutPrompt").onclick=()=>copyText(workoutPrompt(),"Workout prompt");
-async function callClaude(prompt,maxTokens=1500){
+const EXERCISE_SCHEMA={type:"object",additionalProperties:false,
+  properties:{name:{type:"string"},category:{type:"string"},sets:{type:"integer"},reps:{type:"integer"},
+    weightLbs:{type:"number"},note:{type:"string"}},
+  required:["name","category","sets","reps","weightLbs","note"]};
+const WORKOUT_SCHEMA={type:"object",additionalProperties:false,
+  properties:{title:{type:"string"},focus:{type:"string"},estimatedMinutes:{type:"integer"},
+    rationale:{type:"string"},exercises:{type:"array",items:EXERCISE_SCHEMA}},
+  required:["title","focus","estimatedMinutes","rationale","exercises"]};
+const REVIEW_SCHEMA={type:"object",additionalProperties:false,
+  properties:{verdict:{type:"string"},
+    progressing:{type:"array",items:{type:"string"}},lagging:{type:"array",items:{type:"string"}},
+    categoryNotes:{type:"array",items:{type:"object",additionalProperties:false,
+      properties:{category:{type:"string"},percentile:{type:"number"},assessment:{type:"string"},action:{type:"string"}},
+      required:["category","percentile","assessment","action"]}},
+    next4Weeks:{type:"array",items:{type:"string"}},consistencyFix:{type:"string"},
+    plan7Day:{type:"array",items:{type:"object",additionalProperties:false,
+      properties:{day:{type:"string"},focus:{type:"string"},exercises:{type:"array",items:EXERCISE_SCHEMA}},
+      required:["day","focus","exercises"]}},
+    recommendedWorkout:WORKOUT_SCHEMA},
+  required:["verdict","progressing","lagging","categoryNotes","next4Weeks","consistencyFix","plan7Day","recommendedWorkout"]};
+async function callClaude(prompt,maxTokens=2500,schema=null){
   if(!secrets.claudeKey)throw new Error("Add your Claude API key in Setup first");
+  const body={model:AI_MODEL,max_tokens:maxTokens,
+    // Haiku 5.5: adaptive thinking is on and counts toward max_tokens, so effort=low
+    // keeps cost down and max_tokens leaves headroom. No temperature/top_p/top_k (400 on this model).
+    output_config:{effort:"low",...(schema?{format:{type:"json_schema",schema}}:{})},
+    system:"You are a concise, evidence-based strength coach. Reply with JSON only, matching the requested shape exactly. No markdown fences, no commentary.",
+    messages:[{role:"user",content:prompt}]};
   const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{
     "content-type":"application/json","x-api-key":secrets.claudeKey,"anthropic-version":"2023-06-01",
-    "anthropic-dangerous-direct-browser-access":"true"},
-    body:JSON.stringify({model:AI_MODEL,max_tokens:maxTokens,
-      system:"You are a concise, evidence-based strength coach. Follow the requested JSON shape exactly.",
-      messages:[{role:"user",content:prompt}]})});
+    "anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)});
   const data=await res.json();
   if(!res.ok)throw new Error(data.error?.message||`Claude error ${res.status}`);
+  if(data.stop_reason==="max_tokens")throw new Error("Claude ran out of output space before finishing the JSON. Tap again — the app now leaves more headroom.");
+  if(data.stop_reason==="refusal")throw new Error("Claude declined that request. Try again, or use Copy prompt in free Claude chat.");
   const text=(data.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("\n");
   const inp=data.usage?.input_tokens||0,out=data.usage?.output_tokens||0;
   const costUsd=(inp*0.10+out*0.50)/1000000;
   return {text,usage:{inputTokens:inp,outputTokens:out,costUsd}};
 }
 function parseJsonReply(text){
-  const clean=text.replace(/```json|```/g,"").trim();
-  try{return JSON.parse(clean)}catch{}
+  if(!text||!text.trim())throw new Error("Claude returned an empty reply. Tap again.");
+  let clean=text.replace(/```json|```/gi,"").replace(/[“”]/g,'"').replace(/[‘’]/g,"'").trim();
+  const candidates=[clean];
   const a=clean.indexOf("{"),b=clean.lastIndexOf("}");
-  if(a>=0&&b>a)return JSON.parse(clean.slice(a,b+1));
-  throw new Error("Claude did not return readable JSON. Try Review again, or use Copy prompt in free Claude chat.");
+  if(a>=0&&b>a)candidates.push(clean.slice(a,b+1));
+  for(const cand of candidates){
+    try{return JSON.parse(cand)}catch{}
+    try{return JSON.parse(cand.replace(/,\s*([}\]])/g,"$1"))}catch{} // trailing commas
+  }
+  throw new Error("Claude did not return readable JSON. Tap again, use Smart pick, or use Copy prompt in free Claude chat.");
+}
+function normaliseWorkout(rec){
+  if(!rec||!Array.isArray(rec.exercises)||!rec.exercises.length)throw new Error("Claude returned a workout with no exercises. Tap again or use Smart pick.");
+  return {title:String(rec.title||"Next session"),focus:String(rec.focus||""),
+    estimatedMinutes:clamp(Math.round(+rec.estimatedMinutes||55),20,120),
+    rationale:String(rec.rationale||""),
+    exercises:rec.exercises.slice(0,8).map(e=>({name:String(e.name||"Exercise"),category:String(e.category||"other").toLowerCase(),
+      sets:clamp(Math.round(+e.sets||3),1,6),reps:clamp(Math.round(+e.reps||10),1,50),
+      weightLbs:Math.max(0,+e.weightLbs||0),note:String(e.note||"")}))};
+}
+function normaliseReview(review){
+  if(!review||typeof review!=="object")throw new Error("Claude returned an unreadable review. Tap again.");
+  review.progressing=Array.isArray(review.progressing)?review.progressing.map(String):[];
+  review.lagging=Array.isArray(review.lagging)?review.lagging.map(String):[];
+  review.next4Weeks=Array.isArray(review.next4Weeks)?review.next4Weeks.map(String):[];
+  review.categoryNotes=Array.isArray(review.categoryNotes)?review.categoryNotes:[];
+  review.plan7Day=Array.isArray(review.plan7Day)?review.plan7Day.slice(0,7).map(d=>({
+    day:String(d.day||""),focus:String(d.focus||""),
+    exercises:Array.isArray(d.exercises)?d.exercises.slice(0,8).map(e=>({name:String(e.name||"Exercise"),
+      category:String(e.category||"other").toLowerCase(),sets:clamp(Math.round(+e.sets||3),1,6),
+      reps:clamp(Math.round(+e.reps||10),1,50),weightLbs:Math.max(0,+e.weightLbs||0),note:String(e.note||"")})):[]
+  })):[];
+  if(review.recommendedWorkout){try{review.recommendedWorkout=normaliseWorkout(review.recommendedWorkout)}catch{review.recommendedWorkout=null}}
+  return review;
 }
 function exerciseRows(list){
   return (list||[]).map(e=>`<div class="planEx"><b>${esc(e.name)}<div class="small muted" style="font-weight:500">${esc(e.category||"")}${e.note?` · ${esc(e.note)}`:""}</div></b>
@@ -1171,8 +1233,8 @@ $("#aiButton").onclick=async()=>{
   const btn=$("#aiButton");btn.disabled=true;btn.textContent="Claude is reviewing…";
   $("#aiOutput").innerHTML=`<p class="muted">Sending a compact summary to ${AI_MODEL}…</p>`;
   try{
-    const {text,usage}=await callClaude(reviewPrompt(),1600);
-    const review=parseJsonReply(text);
+    const {text,usage}=await callClaude(reviewPrompt(),4500,REVIEW_SCHEMA);
+    const review=normaliseReview(parseJsonReply(text));
     const entry={id:`review-${Date.now()}`,date:isoDate(new Date()),model:AI_MODEL,usage,stats:snapshotStats(),review};
     gymData.reviews=[...(gymData.reviews||[]),entry];
     if(review.recommendedWorkout)gymData.latestRecommendation={...review.recommendedWorkout,date:entry.date,source:"AI review"};
@@ -1209,12 +1271,16 @@ $("#smartWorkout").onclick=async()=>{
 $("#aiWorkout").onclick=async()=>{
   const btn=$("#aiWorkout");btn.disabled=true;btn.textContent="Claude is planning…";
   try{
-    const {text,usage}=await callClaude(workoutPrompt(),900);
-    const rec=parseJsonReply(text);
+    const {text,usage}=await callClaude(workoutPrompt(),2500,WORKOUT_SCHEMA);
+    const rec=normaliseWorkout(parseJsonReply(text));
     gymData.latestRecommendation={...rec,date:isoDate(new Date()),source:"AI recommendation",usage};
     await saveGymData("AI workout recommendation");
     renderRecommendation();toast(`AI workout saved · cost about $${usage.costUsd.toFixed(5)}`);
-  }catch(err){toast(`AI recommendation failed: ${err.message}`,true)}
+  }catch(err){
+    gymData.latestRecommendation=smartWorkout();
+    renderRecommendation();
+    toast(`AI recommendation failed (${err.message}) — showing Smart pick instead`,true);
+  }
   finally{btn.disabled=false;btn.textContent="AI recommend"}
 };
 
