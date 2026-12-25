@@ -347,6 +347,7 @@ section.tabPage{animation:pageIn .32s var(--ease) both}
 
   <section class="tabPage" id="tab-progress">
     <div class="card" id="summaryCard"><div class="skeleton" style="height:26px;width:55%"></div><div class="skeleton" style="height:16px;width:80%;margin-top:12px"></div><div class="skeleton" style="height:96px;margin-top:18px"></div></div>
+    <div id="recoverySection"></div>
     <div id="aboutSection"></div>
     <div id="percentileSection"></div>
 
@@ -447,7 +448,7 @@ section.tabPage{animation:pageIn .32s var(--ease) both}
         <div class="field"><label>CSV path</label><input id="cfgPath"></div>
       </div>
       <div style="height:10px"></div>
-      <label>GitHub fine-grained token (Contents: read &amp; write, only this repo)</label>
+      <label>GitHub fine-grained token (Contents: read &amp; write, only the private gym-data repo)</label>
       <input id="cfgGithub" type="password" autocomplete="off" placeholder="github_pat_…">
       <div style="height:10px"></div>
       <label>Claude API key (optional)</label>
@@ -464,11 +465,11 @@ section.tabPage{animation:pageIn .32s var(--ease) both}
       <p class="sub"><b>3×10-equivalent weight:</b> each set is converted with Epley’s formula. Estimated 1RM = weight × (1 + reps/30). The weight you could use for 10 reps is estimated 1RM ÷ 1.333, i.e. weight × (30 + reps) ÷ 40. Reps are capped at 20 in the estimate so very long sets do not inflate strength.</p>
       <p class="sub"><b>Session score:</b> average of your best 3 sets’ 3×10-equivalents. <b>Muscle index:</b> 100 = your early baseline for that exercise; recent exercises count more, stale exercises fade over about 45 days, and one exercise cannot dominate a muscle group. Switching exercises therefore does not instantly erase a decline, but an abandoned exercise eventually stops dragging the score.</p>
       <p class="sub"><b>Overall score:</b> equal weight to each muscle group, then adjusted by consistency. Bodyweight work is tracked by reps; assisted pull-ups by reducing assistance; cardio is shown for consistency but excluded from strength.</p>
-      <div class="notice">Privacy note: if this repository and GitHub Pages site are public, anyone with the link can read exercise.csv. The password protects your saved token/API key on this device and stops casual opening of the page; it cannot make a public CSV private.</div>
+      <div class="notice">Privacy: this page is public code only. Your exercise.csv, gym-data.json and health.json live in the private <b>gym-data</b> repository and are fetched with your encrypted token after unlock.</div>
     </div>
   </section>
 
-  <footer>Data source: exercise.csv in your GitHub repository. Saving a day creates a GitHub commit updating that file; GitHub Pages then redeploys automatically.</footer>
+  <footer>Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -490,7 +491,7 @@ function niceDate(d){return d.toLocaleDateString("en-GB",{day:"numeric",month:"s
 
 /* ---------- encrypted local vault ---------- */
 const VAULT_KEY="museGymTrackerVaultV1";
-let sessionPassword="", secrets={githubToken:"",claudeKey:"",config:{owner:"ankitrana90",repo:"muse-gym-tracker",branch:"main",path:"exercise.csv"}};
+let sessionPassword="", secrets={githubToken:"",claudeKey:"",config:{owner:"ankitrana90",repo:"gym-data",branch:"main",path:"exercise.csv"}};
 const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function deriveKey(password,salt){
@@ -508,7 +509,8 @@ async function loadVault(password){
   const key=await deriveKey(password,unb64(v.salt));
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(v.iv)},key,unb64(v.cipher));
   secrets={...secrets,...JSON.parse(new TextDecoder().decode(plain))};
-  secrets.config={...{owner:"ankitrana90",repo:"muse-gym-tracker",branch:"main",path:"exercise.csv"},...(secrets.config||{})};
+  secrets.config={...{owner:"ankitrana90",repo:"gym-data",branch:"main",path:"exercise.csv"},...(secrets.config||{})};
+  if(secrets.config.repo==="muse-gym-tracker")secrets.config.repo="gym-data"; // data moved to private repo Dec 2026
 }
 function initLock(){
   const exists=!!localStorage.getItem(VAULT_KEY);
@@ -576,24 +578,68 @@ function normaliseRows(list){
     distance:parseFloat(r.distance_meter)||0,time:parseFloat(r.time_seconds)||0})).filter(r=>r.exercise&&r.dateObj)
     .sort((a,b)=>a.dateObj-b.dateObj||a.exercise.localeCompare(b.exercise));
 }
+let healthData=null;
+async function fetchPrivateFile(path){
+  const {owner,repo,branch}=secrets.config;
+  const res=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`,
+    {headers:{"Accept":"application/vnd.github+json","Authorization":`Bearer ${secrets.githubToken}`,"X-GitHub-Api-Version":"2022-11-28"}});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.message||`GitHub error ${res.status}`);
+  return decodeURIComponent(escape(atob(data.content.replace(/\n/g,""))));
+}
 async function loadGymData(){
   try{
-    const res=await fetch(`gym-data.json?ts=${Date.now()}`,{cache:"no-store"});
-    if(res.ok){const data=await res.json();gymData={...gymData,...data,profile:{...gymData.profile,...(data.profile||{})},reviews:data.reviews||[]}}
+    if(secrets.githubToken){const data=JSON.parse(await fetchPrivateFile("gym-data.json"));
+      gymData={...gymData,...data,profile:{...gymData.profile,...(data.profile||{})},reviews:data.reviews||[]}}
   }catch{}
+  try{if(secrets.githubToken)healthData=JSON.parse(await fetchPrivateFile("health.json"))}catch{}
   const local=localStorage.getItem("museGymDataLocal");
   if(local){try{const data=JSON.parse(local);if(!gymData.reviews.length&&data.reviews?.length)gymData=data;
     if(!gymData.profile.weightKg&&data.profile?.weightKg)gymData.profile={...gymData.profile,...data.profile}}catch{}}
 }
 async function loadCsv(){
   try{
-    const res=await fetch(`${secrets.config.path}?ts=${Date.now()}`,{cache:"no-store"});
-    if(!res.ok)throw new Error(`Could not load ${secrets.config.path} (${res.status})`);
-    rawRows=parseCSV(await res.text()); rows=normaliseRows(rawRows); buildModel(); await loadGymData(); renderAll();
+    if(!secrets.githubToken)throw new Error("Your data now lives in the private gym-data repo. Add a GitHub token in Setup (fine-grained, only gym-data, Contents read & write), then tap Reload.");
+    rawRows=parseCSV(await fetchPrivateFile(secrets.config.path));
+    rows=normaliseRows(rawRows); buildModel(); await loadGymData(); renderAll();
   }catch(err){
-    $("#dataMeta").innerHTML=`<span class="neg">${esc(err.message)}</span> If you opened this file directly, host it on GitHub Pages or check the CSV path in Setup.`;
+    $("#dataMeta").innerHTML=`<span class="neg">${esc(err.message)}</span> If the token predates the move, regenerate it including the private <b>gym-data</b> repository, update it in Setup, then Reload.`;
     toast(err.message,true);
   }
+}
+function recoverySummary(){
+  if(!healthData)return null;
+  const days=Object.entries(healthData.daily||{}).sort((a,b)=>a[0].localeCompare(b[0]));
+  const last7=days.slice(-7),avg=(arr,k)=>{const v=arr.map(([,d])=>d[k]).filter(Number.isFinite);return v.length?v.reduce((a,b)=>a+b,0)/v.length:NaN};
+  const sleep=[...(healthData.sleep||[])].sort((a,b)=>String(a.start_datetime).localeCompare(String(b.start_datetime)));
+  const lastSleep=sleep.at(-1);
+  const sleepHrs=s=>s?((s.sleep_core_duration_sec||0)+(s.sleep_deep_duration_sec||0)+(s.sleep_rem_duration_sec||0)+(s.sleep_asleep_unspecified_duration_sec||0))/3600:NaN;
+  return {updatedAt:healthData.updatedAt,lastSleepHrs:sleepHrs(lastSleep),lastSleepQuality:lastSleep?.quality_score,
+    sleepAvg7:sleep.slice(-7).length?sleep.slice(-7).reduce((a,s)=>a+sleepHrs(s),0)/sleep.slice(-7).length:NaN,
+    restingHr:avg(last7,"resting_hr_average_bpm"),hrv:avg(last7,"heart_rate_variability_ms"),
+    steps:avg(last7,"step_count"),activeKcal:avg(last7,"active_energy_burned_kcal"),
+    exerciseMin:avg(last7,"apple_exercise_time_sum"),spo2:avg(last7,"oxygen_saturation_average"),
+    workouts:(healthData.workouts||[]).slice(-5).map(w=>({type:w.workout_type,start:w.start_datetime,
+      minutes:Math.round((w.active_duration_sec||0)/60),avgHr:Math.round(w.hr_average_bpm||0),
+      maxHr:w.hr_max_bpm,kcal:Math.round(w.energy_burned_kcal||0)}))};
+}
+function renderRecovery(){
+  const el=$("#recoverySection"),r=recoverySummary();
+  if(!r){el.innerHTML="";return}
+  const readiness=!Number.isFinite(r.lastSleepHrs)?"":r.lastSleepHrs>=7?"Sleep looks solid — green light for a normal session.":
+    r.lastSleepHrs>=6?"Slightly short sleep — train, but keep top sets honest.":"Short sleep — consider a lighter session or extra warm-up.";
+  const stat=(label,value,note)=>`<div class="stat" style="background:var(--card2);border-color:var(--line)"><div class="label" style="color:var(--muted)">${label}</div><div class="value" style="font-size:23px">${value}</div><div class="note" style="color:var(--muted)">${note}</div></div>`;
+  el.innerHTML=`<div class="card"><div class="row spread"><div><h2>Recovery · Apple Health</h2>
+    <p class="sub" style="margin:0">${esc(readiness)}</p></div>
+    <span class="pill">${r.updatedAt?`Synced ${esc(new Date(r.updatedAt).toLocaleDateString("en-GB",{day:"numeric",month:"short"}))}`:""}</span></div>
+    <div class="statStrip" style="margin-top:14px">
+      ${stat("Last sleep",Number.isFinite(r.lastSleepHrs)?fmt(r.lastSleepHrs,1)+" h":"—",`7-night avg ${fmt(r.sleepAvg7,1)} h${Number.isFinite(r.lastSleepQuality)?` · quality ${fmt(r.lastSleepQuality)}`:""}`)}
+      ${stat("Resting HR",Number.isFinite(r.restingHr)?fmt(r.restingHr)+" bpm":"—","7-day average")}
+      ${stat("HRV",Number.isFinite(r.hrv)?fmt(r.hrv)+" ms":"—","7-day average")}
+      ${stat("Steps",Number.isFinite(r.steps)?fmt(r.steps):"—",`7-day avg · ${fmt(r.activeKcal)} active kcal · ${fmt(r.exerciseMin)} exercise min`)}
+    </div>
+    ${r.workouts.length?`<p class="small muted" style="margin:12px 0 0">Recent Apple workouts: ${r.workouts.map(w=>`${esc(w.type)} ${fmt(w.minutes)} min · avg HR ${fmt(w.avgHr)} · ${fmt(w.kcal)} kcal`).join(" &nbsp;·&nbsp; ")}</p>`:""}
+  </div>`;
 }
 
 /* ---------- metrics ---------- */
@@ -848,7 +894,7 @@ function renderAbout(){
   $("#aboutSection").innerHTML=`<details class="card aboutCard" ${aboutOpen?"open":""}>
     <summary><span><b style="font-size:17px">About you</b> <span class="chev">›</span><br><span class="small muted">${p.age&&p.weightKg?`${esc(p.age)} yrs · ${esc(p.weightKg)} kg · percentiles on`:"Add age + weight for percentiles"}</span></span>
     <span class="pill">${p.age&&p.weightKg?"Percentiles on":"Set up"}</span></summary>
-    <div class="aboutBody"><p class="sub" style="margin:0">Used for age/bodyweight percentile estimates and AI planning. Saved to <b>gym-data.json</b> in your repo, so it follows you across devices. Note: a public repo makes this public too.</p>
+    <div class="aboutBody"><p class="sub" style="margin:0">Used for age/bodyweight percentile estimates and AI planning. Saved to <b>gym-data.json</b> in your repo, so it follows you across devices. Stored in your private gym-data repo.</p>
     <div class="profileGrid" style="margin-top:14px">
       <div><label>Name</label><input id="profileName" value="${esc(p.name||"")}" placeholder="Your name"></div>
       <div><label>Age</label><input id="profileAge" type="number" min="10" max="100" value="${esc(p.age||"")}" placeholder="e.g. 35"></div>
@@ -962,7 +1008,7 @@ function renderExercises(){
         <tbody>${recent.map(p=>`<tr><td>${niceDate(p.date)}</td><td>${fmt(p.score,1)} ${esc(ex.unit)}</td><td>${p.sets}</td><td>${p.volume?fmt(p.volume)+" lb-reps":"—"}</td></tr>`).join("")}</tbody></table>
         </div></details>`}).join("")||`<p class="muted">No exercises in this category yet.</p>`}</div>`;
 }
-function renderAll(){if(!rows.length)return;renderChips();renderSummary();renderAbout();renderPercentiles();renderStoredAi();renderOverall();renderCategories();renderExercises();renderManual();renderRecommendation()}
+function renderAll(){if(!rows.length)return;renderChips();renderSummary();renderRecovery();renderAbout();renderPercentiles();renderStoredAi();renderOverall();renderCategories();renderExercises();renderManual();renderRecommendation()}
 
 /* ---------- log editor ---------- */
 function catalogue(){
@@ -1171,7 +1217,7 @@ async function saveGymData(message="Update gym data"){
     await githubApi(`/repos/${owner}/${repo}/contents/${path}`,{method:"PUT",
       body:JSON.stringify({message,branch,...(sha?{sha}:{}),content:b64EncodeText(JSON.stringify(gymData,null,2)+"\n")})});
     localStorage.setItem("museGymDataLocal",JSON.stringify(gymData));
-    toast("Saved to gym-data.json — visible on your other devices after Pages redeploys");
+    toast("Saved to private gym-data repo — visible on your other devices");
     return true;
   }catch(err){toast(`gym-data.json sync failed: ${err.message}. Saved locally instead.`,true);return false}
 }
@@ -1225,7 +1271,7 @@ function aiPayload(){
       exercise:e.name,muscle:e.category,current3x10Eq:+(c?.cur||0).toFixed(1),unit:e.unit,best:+(e.best||0).toFixed(1),
       index:Math.round(c?.index||0),change8wPct:Number.isFinite(c?.change)?+c.change.toFixed(1):null,
       daysSinceLast:c?.age,sessions:c?.sessions}}),
-    recentHistory:recentHistory(21),
+    recentHistory:recentHistory(21),recovery:recoverySummary(),
     note:"Weighted score is estimated lbs for 3 sets of 10. Index 100 = early baseline. BW = bodyweight reps."};
 }
 function reviewPrompt(){
@@ -1251,7 +1297,7 @@ function workoutPayload(){
     categories:p.categories.map(c=>({category:c.category,percentile:c.percentile,level:c.level})),
     exercises:p.exercises.map(e=>({exercise:e.exercise,muscle:e.muscle,current3x10Eq:e.current3x10Eq,unit:e.unit,
       change8wPct:e.change8wPct,daysSinceLast:e.daysSinceLast})),
-    recentHistory:recentHistory(14)};
+    recentHistory:recentHistory(14),recovery:recoverySummary()};
 }
 function workoutPrompt(){
   return `You are an expert strength coach. Recommend my next workout from the data below. I can train ${gymData.profile.daysPerWeek||4} days/week, ${gymData.profile.sessionMinutes||60} minutes/session, about 8 exercises x 3 sets x 10 reps. Avoid repeating muscles trained in the last 48 hours unless clearly recovered, prioritise lagging/stale categories, and include realistic weights based on my current 3x10-equivalent values (+2.5% if progressing, repeat if stale, slightly less if declining; 0 only for bodyweight). Keep rationale under 60 words and each note under 8 words.
