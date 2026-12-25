@@ -818,9 +818,10 @@ function setScore(r){
   if(r.time>0)return r.time;
   return NaN;
 }
+const isPerHand=name=>/dumbbell/i.test(name)&&!/goblet|overhead/i.test(name); // logged lbs = one hand; goblet/overhead = single bell
 function scoreUnit(ex){
   if(ex.category==="cardio")return "metres";
-  if(ex.sets.some(s=>s.weight>0))return "lbs · 3×10 eq";
+  if(ex.sets.some(s=>s.weight>0))return isPerHand(ex.name)?"lbs/hand · 3×10 eq":"lbs · 3×10 eq";
   if(ex.sets.some(s=>s.weight<0))return "assistance index";
   return "reps";
 }
@@ -838,7 +839,7 @@ function buildModel(){
     ex.points=[...ex.sessions.values()].map(s=>{
       const scores=s.sets.map(setScore).filter(Number.isFinite).sort((a,b)=>b-a).slice(0,3);
       return {date:s.date,score:scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:NaN,sets:s.sets.length,
-        volume:s.sets.reduce((a,r)=>a+Math.max(0,r.weight)*r.reps,0)};
+        volume:s.sets.reduce((a,r)=>a+Math.max(0,r.weight)*(isPerHand(ex.name)?2:1)*r.reps,0)};
     }).filter(p=>Number.isFinite(p.score)).sort((a,b)=>a.date-b.date);
     ex.baseline=median(ex.points.slice(0,3).map(p=>p.score));
     ex.best=ex.points.length?Math.max(...ex.points.map(p=>p.score)):NaN;
@@ -944,7 +945,7 @@ function exercisePercentile(ex,profile=gymData.profile){
     anchors=anchors.map(x=>x*ageFactor(profile.age));
     let load;
     if(/assisted pull/.test(name)){const assist=100-c.cur;load=Math.max(0,bwLbs-assist)*1.12}
-    else if(ex.unit.startsWith("lbs"))load=c.cur*4/3; // 3x10 eq -> estimated 1RM
+    else if(ex.unit.startsWith("lbs"))load=c.cur*(isPerHand(name)?2:1)*4/3; // dumbbell lbs per hand -> total; 3x10 eq -> est 1RM
     else return null;
     const ratio=load/bwLbs;
     value=ratio*clamp(Math.pow((+profile.weightKg)/80,1/3),.85,1.18); // allometric bodyweight adjustment
@@ -961,7 +962,7 @@ function exercisePercentile(ex,profile=gymData.profile){
     if(/bicycle crunch|decline sit|sit-up|plank/.test(name))return v;
     const load=v/allo*bwLbs;
     if(/assisted pull/.test(name))return 100-Math.max(0,bwLbs-load/1.12);
-    return load*3/4};
+    return load*3/4/(isPerHand(name)?2:1)}; // targets per hand for dumbbells
   const targets={p50:toCurrent(valueAt(50)),p75:toCurrent(valueAt(75))};
   const recency=Math.max(.08,Math.pow(.5,c.age/60));
   const confidence=c.sessions/(c.sessions+2);
@@ -1236,12 +1237,12 @@ function renderHistory(){
   if(!dayRows.length){$("#histDay").innerHTML=`<div class="card"><h2>${niceDate(dObj)}</h2><p class="sub">Rest day — no workout logged.</p></div>`;return}
   const byEx=new Map();
   for(const r of dayRows){if(!byEx.has(r.exercise))byEx.set(r.exercise,{cat:r.category,sets:[]});byEx.get(r.exercise).sets.push(r)}
-  const volume=dayRows.reduce((a,r)=>a+(r.weight>0?r.weight*r.reps:0),0);
+  const volume=dayRows.reduce((a,r)=>a+(r.weight>0?r.weight*(isPerHand(r.exercise)?2:1)*r.reps:0),0);
   $("#histDay").innerHTML=`<div class="card"><div class="row spread"><div><h2>${niceDate(dObj)}</h2>
     <p class="sub" style="margin:0">${byEx.size} exercises · ${dayRows.length} sets${volume?` · ${fmt(volume)} lbs total volume`:""}</p></div>
     <span class="pill good">Workout</span></div>
     ${[...byEx.entries()].map(([name,g])=>`<div class="histEx"><div><b>${esc(name)}</b>
-      <div class="histSets"><span class="catDot" style="background:${catColor(g.cat)}"></span>${esc(g.cat)} · ${g.sets.map(s=>s.category==="cardio"?`${fmt(s.distance)}m${s.time?` · ${fmt(s.time/60,1)} min`:""}`:s.weight>0?`${fmt(s.weight,1)}×${fmt(s.reps)}`:s.weight<0?`assist ${fmt(Math.abs(s.weight))}×${fmt(s.reps)}`:`BW×${fmt(s.reps)}`).join(" &nbsp;·&nbsp; ")}</div></div>
+      <div class="histSets"><span class="catDot" style="background:${catColor(g.cat)}"></span>${esc(g.cat)} · ${g.sets.map(s=>s.category==="cardio"?`${fmt(s.distance)}m${s.time?` · ${fmt(s.time/60,1)} min`:""}`:s.weight>0?`${fmt(s.weight,1)}${isPerHand(g.name)?" lbs/hand":""}×${fmt(s.reps)}`:s.weight<0?`assist ${fmt(Math.abs(s.weight))}×${fmt(s.reps)}`:`BW×${fmt(s.reps)}`).join(" &nbsp;·&nbsp; ")}</div></div>
       <span class="pill">${g.sets.length} sets</span></div>`).join("")}
     <div class="row" style="margin-top:12px"><button class="btn secondary" id="histEdit" type="button">Open in Log to edit</button></div></div>`;
   $("#histEdit").onclick=()=>{switchTab("log");setLogDate(histSelected)};
@@ -1313,7 +1314,7 @@ function renderDraft(){
 function setEditor(i,j,s,cat){
   const cardio=cat==="cardio";
   return `<div class="setgrid"><div class="n">Set ${j+1}</div>
-    <div><label>${cardio?"Distance (m)":"Weight (lbs, 0 = BW)"}</label>
+    <div><label>${cardio?"Distance (m)":isPerHand(draft[i]?.exercise||"")?"Weight (lbs per hand ×2)":"Weight (lbs, 0 = BW)"}</label>
       <input type="number" step="any" value="${esc(cardio?(s.distance??""):(s.weight??""))}" data-set="${i}:${j}:${cardio?"distance":"weight"}"></div>
     <div><label>${cardio?"Time (seconds)":"Reps"}</label>
       <input type="number" step="any" value="${esc(cardio?(s.time??""):(s.reps??""))}" data-set="${i}:${j}:${cardio?"time":"reps"}"></div>
@@ -1346,7 +1347,7 @@ function renderManual(){
       <label class="row" style="margin:0;color:var(--text);font-size:15px">
         <input class="check" type="checkbox" data-manual-check="${esc(item.name)}" ${checked?"checked":""}> ${esc(item.name)}</label>
       <span class="pill ${c&&c.age<=7?"good":c&&c.age>45?"warn":""}">${c?`Last best est. ${fmt(c.cur,1)} ${esc(ex.unit)} · ${c.age}d ago`:"No history yet"}</span></div>
-      ${c?`<div class="small muted" style="margin-top:6px">Best ever ${fmt(ex.best,1)} ${esc(ex.unit)} · index ${fmt(c.index)} · recent ${pct(c.change)}${suggested?` · suggested today <b style="color:var(--text)">${fmt(suggested,1)} lbs × 10</b>`:""}</div>`:""}
+      ${c?`<div class="small muted" style="margin-top:6px">Best ever ${fmt(ex.best,1)} ${esc(ex.unit)} · index ${fmt(c.index)} · recent ${pct(c.change)}${suggested?` · suggested today <b style="color:var(--text)">${fmt(suggested,1)} ${isPerHand(ex.name)?"lbs/hand":"lbs"} × 10</b>`:""}</div>`:""}
       ${checked?`<div class="inlineSets">
         ${entry.sets.map((s,j)=>setEditor(draftIdx,j,s,entry.category)).join("")}
         <div class="row"><button type="button" class="btn secondary" data-add-set="${draftIdx}">+ Add set</button>
@@ -1524,8 +1525,9 @@ function aiPayload(){
       sessionMinutes:gymData.profile.sessionMinutes||60,exercisesPerSession:8,setsPerExercise:3,repsPerSet:10},
     stats:snapshotStats(),
     percentileMethod:"All exercises in each category contribute; recency-weighted (60-day half-life), age/bodyweight adjusted estimate vs regular lifters.",
+    weightConvention:"Dumbbell exercises are logged in lbs PER HAND (total load = lbs x2), except Goblet Squat and Overhead Tricep Extension which use a single dumbbell. Percentiles already use total load. When prescribing weightLbs for a dumbbell exercise, give the per-hand weight.",
     categories:pcts.map(x=>({category:x.category,percentile:+x.percentile.toFixed(1),level:percentileLevel(x.percentile),
-      contributions:x.parts.map(p=>({exercise:p.exercise,percentile:+p.percentile.toFixed(0),daysAgo:p.ageDays,current3x10Eq:+p.current.toFixed(1),unit:p.unit}))})),
+      contributions:x.parts.map(p=>({exercise:p.exercise,percentile:+p.percentile.toFixed(0),daysAgo:p.ageDays,current3x10Eq:+p.current.toFixed(1),unit:p.unit,...(isPerHand(p.exercise)?{dumbbellPerHand:true,totalLoad3x10Eq:+(p.current*2).toFixed(1)}:{})}))})),
     exercises:exercises.filter(e=>e.category!=="cardio").map(e=>{const c=exerciseCurrent(e);return{
       exercise:e.name,muscle:e.category,current3x10Eq:+(c?.cur||0).toFixed(1),unit:e.unit,best:+(e.best||0).toFixed(1),
       index:Math.round(c?.index||0),change8wPct:Number.isFinite(c?.change)?+c.change.toFixed(1):null,
