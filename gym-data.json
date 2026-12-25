@@ -13,78 +13,83 @@
   },
   "reviews": [],
   "latestRecommendation": {
-    "date": "2026-12-25",
-    "source": "Smart pick · free",
     "title": "Next session",
-    "focus": "triceps + biceps + chest",
-    "estimatedMinutes": 55,
-    "rationale": "Chosen locally from freshness, lagging percentiles, recent trend and training history. No AI cost.",
+    "focus": "Chest, triceps, biceps (recovered; lats, legs, abs, shoulders trained recently)",
+    "estimatedMinutes": 45,
+    "rationale": "Lats, legs, abs trained today and shoulders yesterday, so avoid them. Chest is lagging (29.7th percentile) and last trained 11 days ago. Triceps and biceps have recovered. Weights follow recent trends: progressing lifts up 2.5%, stale lifts held.",
     "exercises": [
+      {
+        "name": "Machine Incline Bench Press",
+        "category": "chest",
+        "sets": 3,
+        "reps": 10,
+        "weightLbs": 59.5,
+        "note": "Progressing; control the eccentric"
+      },
+      {
+        "name": "Machine Seated Chest Press",
+        "category": "chest",
+        "sets": 3,
+        "reps": 10,
+        "weightLbs": 81.4,
+        "note": "Progressing; full range of motion"
+      },
+      {
+        "name": "Machine Fly (Pec Dec)",
+        "category": "chest",
+        "sets": 3,
+        "reps": 10,
+        "weightLbs": 125.3,
+        "note": "Progressing; pause at peak contraction"
+      },
+      {
+        "name": "Cable V-Bar Tricep Pushdown / Extension",
+        "category": "triceps",
+        "sets": 3,
+        "reps": 10,
+        "weightLbs": 40.3,
+        "note": "Stale; repeat and focus on form"
+      },
       {
         "name": "Single Dumbbell Overhead Tricep Extension",
         "category": "triceps",
         "sets": 3,
         "reps": 10,
-        "weightLbs": 30,
-        "note": "37d since last · recent +16.7%"
-      },
-      {
-        "name": "Barbell Bicep Curl",
-        "category": "biceps",
-        "sets": 3,
-        "reps": 10,
-        "weightLbs": 42.5,
-        "note": "43d since last · recent +44.4%"
+        "weightLbs": 30.8,
+        "note": "Long-head stretch; slow tempo"
       },
       {
         "name": "Cable Single-Arm Tricep Kickback",
         "category": "triceps",
         "sets": 3,
         "reps": 10,
-        "weightLbs": 12.5,
-        "note": "28d since last · recent +77.1%"
+        "weightLbs": 12.4,
+        "note": "Strong progress; keep elbow fixed"
       },
       {
-        "name": "Machine Hammer-Grip Seated Chest Press",
-        "category": "chest",
+        "name": "Cable Bar Bicep Curl",
+        "category": "biceps",
         "sets": 3,
         "reps": 10,
-        "weightLbs": 110,
-        "note": "37d since last · recent +11.1%"
-      },
-      {
-        "name": "Cable Fly High",
-        "category": "chest",
-        "sets": 3,
-        "reps": 10,
-        "weightLbs": 15,
-        "note": "37d since last · recent -0.3%"
-      },
-      {
-        "name": "Barbell Upright Row",
-        "category": "shoulders",
-        "sets": 3,
-        "reps": 10,
-        "weightLbs": 40,
-        "note": "19d since last · recent +8.8%"
+        "weightLbs": 37.2,
+        "note": "Progressing; avoid swinging the torso"
       },
       {
         "name": "Dumbbell Cross-Body Hammer Curl",
         "category": "biceps",
         "sets": 3,
         "reps": 10,
-        "weightLbs": 20,
-        "note": "15d since last · recent +15.5%"
-      },
-      {
-        "name": "Cable V-Handle Seated Row",
-        "category": "lats",
-        "sets": 3,
-        "reps": 10,
-        "weightLbs": 87.5,
-        "note": "11d since last · recent +14.3%"
+        "weightLbs": 21,
+        "note": "Progressing; controlled reps"
       }
-    ]
+    ],
+    "date": "2026-12-25",
+    "source": "AI recommendation",
+    "usage": {
+      "inputTokens": 5466,
+      "outputTokens": 1677,
+      "costUsd": 0.0013851
+    }
   },
-  "updatedAt": "2026-12-25T12:46:08.641Z"
+  "updatedAt": "2026-12-25T12:47:42.224Z"
 }
