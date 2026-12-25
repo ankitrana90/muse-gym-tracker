@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Muse Gym Tracker</title>
 <meta name="description" content="Strength progress, consistency and workout logging from exercise.csv">
-<meta name="theme-color" content="#151711">
+<meta name="theme-color" content="#f3f5f7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gym Tracker">
-<script>try{var th=localStorage.getItem("gym-theme");if(th)document.documentElement.dataset.theme=th}catch(e){}</script>
+<script>try{var th=localStorage.getItem("gym-theme")||"light";document.documentElement.dataset.theme=th}catch(e){}</script>
 <style>
 /* Muse Gym Tracker — "chalk, iron, signal"
    Apple HIG lens: content first, glass only on the functional layer (tab bar),
@@ -331,6 +331,56 @@ button,input,select,textarea{font:inherit}
 @media(max-width:640px){.installHint{display:block}}
 .watchRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .watchRow .btn{flex:1;min-width:140px}
+
+/* ===== v4 light-first, Bevel x Motra inspired ===== */
+:root{
+  --bg:#f3f5f7;--bg2:#eaf0f4;--card:#ffffff;--card2:#f6f8fa;--line:#e3e9ee;
+  --text:#10161c;--muted:#5b6b78;--faint:#93a5b3;--accent:#7ac74f;--accent-strong:#3f7d1e;
+  --chart:#4c9a2a;--chip:#eef3f6;--input:#ffffff;--glass:rgba(255,255,255,.78);--glass-line:rgba(16,22,28,.08);
+  --shadow:0 1px 2px rgba(16,22,28,.05),0 12px 32px rgba(16,22,28,.07);
+  --heat0:#e7edf1;--heat1:#d3e8bd;--heat2:#a5d67e;--heat3:#6fb83f;--heat4:#3f7d1e;
+}
+body{background:linear-gradient(180deg,#eef4f8,var(--bg) 340px)}
+#summaryCard{background:var(--card);color:var(--text);border:1px solid var(--line)}
+#summaryCard::after{background:radial-gradient(circle,rgba(122,199,79,.22),transparent 65%)}
+#summaryCard .eyebrow{color:var(--accent-strong)}
+#summaryCard .sub{color:var(--muted)}
+#summaryCard .stat{background:var(--card2);border-color:var(--line)}
+#summaryCard .stat .label{color:var(--muted)}#summaryCard .stat .note{color:var(--muted)}
+#summaryCard .stat .pos{color:var(--accent-strong)}
+.scoreRing .track{stroke:#e7edf1}.scoreRing text{fill:var(--text)}.scoreRing .ringLabel{fill:var(--muted)}
+.ringTrio{display:flex;gap:6px;justify-content:space-between;margin-top:16px;position:relative;z-index:1}
+.ringBox{flex:1;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:12px 4px 10px}
+.ringBox svg{width:86px;height:86px}
+.ringBox .ringName{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.ringBox .ringSub{font-size:11.5px;color:var(--muted);margin-top:1px}
+.tab svg{width:28px;height:28px}
+.tab{font-size:11.5px}
+.iconBtn{width:48px;height:48px;font-size:20px}
+.card{box-shadow:var(--shadow)}
+/* history calendar */
+.calScroll{max-height:52vh;overflow-y:auto;scroll-snap-type:y proximity;padding-right:2px;-webkit-overflow-scrolling:touch}
+.calMonth{scroll-snap-align:start;margin-bottom:18px}
+.calMonth h3{margin:0 0 8px;font-size:16px}
+.calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.calDow{font-size:10.5px;font-weight:800;color:var(--faint);text-align:center;text-transform:uppercase;letter-spacing:.06em;padding:2px 0}
+.calDay{aspect-ratio:1;border-radius:13px;border:1px solid transparent;background:var(--card2);color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;font-weight:650;padding:2px;min-height:44px}
+.calDay .dIcon{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.calDay.workout{background:#e6f3d8;color:#2f5d16;border-color:#cfe6b4}
+.calDay.workout.heavy{background:#bfe39b;color:#234a0f}
+.calDay.today{outline:2px solid var(--accent);outline-offset:-2px}
+.calDay.selected{background:var(--text);color:#fff}
+.calDay.empty{background:transparent;border:0}
+.histEx{display:flex;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.histEx:last-child{border-bottom:0}
+.histSets{font-size:12.5px;color:var(--muted);margin-top:2px}
+.volRow{display:grid;grid-template-columns:86px 1fr 74px;gap:10px;align-items:center;padding:7px 0}
+.volTrack{height:12px;border-radius:99px;background:var(--chip);overflow:hidden}
+.volTrack i{display:block;height:100%;border-radius:99px;transition:width .8s var(--ease)}
+.volVal{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.volVal small{display:block;font-weight:600;color:var(--muted);font-size:11px}
+@media(max-width:640px){.ringBox svg{width:74px;height:74px}.volRow{grid-template-columns:74px 1fr 66px}}
 </style>
 </head>
 <body>
@@ -379,6 +429,7 @@ button,input,select,textarea{font:inherit}
   <nav class="tabs" role="tablist" aria-label="Main tabs">
     <button class="tab active" data-tab="progress" type="button" role="tab" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M4 19V10M10 19V5M16 19v-8M21 19H3"/></svg>Progress</button>
     <button class="tab" data-tab="log" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>Log</button>
+    <button class="tab" data-tab="history" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>History</button>
     <button class="tab" data-tab="setup" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Setup</button>
   </nav>
 
@@ -409,6 +460,7 @@ button,input,select,textarea{font:inherit}
 
     <div id="overallSection"></div>
     <div id="categorySection"></div>
+    <div id="volumeSection"></div>
     <div id="exerciseSection"></div>
   </section>
 
@@ -472,6 +524,14 @@ button,input,select,textarea{font:inherit}
         <div id="manualList"></div>
       </div>
     </div>
+  </section>
+
+  <section class="tabPage hidden" id="tab-history">
+    <div class="card"><div class="row spread"><div><h2>Workout history</h2>
+    <p class="sub" style="margin:0">Scroll through your months. Dumbbell days are training days — tap one to see the session.</p></div>
+    <span class="pill" id="histCount"></span></div>
+    <div class="calScroll" id="calScroll" style="margin-top:14px"></div></div>
+    <div id="histDay"></div>
   </section>
 
   <section class="tabPage hidden" id="tab-setup">
@@ -914,12 +974,12 @@ function renderSummary(){
       <div class="eyebrow">Overall summary</div><h2>${esc(verdict)}</h2>
       <p class="sub">Every muscle group counts equally, blended with consistency — swapping an exercise or training only favourites cannot quietly inflate it. ${weakest?`Lowest current muscle index: <b>${esc(weakest.cat)}</b> (${fmt(weakest.index)}).`:""}</p>
     </div>
-    <svg class="scoreRing" viewBox="0 0 132 132" role="img" aria-label="Overall score ${fmt(o.composite)}">
-      <circle class="track" cx="66" cy="66" r="54"/>
-      <circle class="prog" cx="66" cy="66" r="54" stroke-dasharray="${ringC.toFixed(1)}" stroke-dashoffset="${(ringC*(1-ringFrac)).toFixed(1)}"/>
-      <text x="66" y="72" text-anchor="middle" font-size="38">${fmt(o.composite)}</text>
-      <text class="ringLabel" x="66" y="92" text-anchor="middle">Overall</text>
-    </svg></div>
+    </div>
+    <div class="ringTrio">
+      ${ringBox("Strength",o.composite,200,fmt(o.composite),"overall score","#6fb83f")}
+      ${ringBox("Consistency",o.cons.score,100,fmt(o.cons.score)+"%",fmt(o.cons.spw,1)+" sessions / week","#3b82c4")}
+      ${ringBox("Recovery",recoveryPct(),100,recoveryPct()===null?"—":fmt(recoveryPct())+"%",recoverySub(),"#8b5cf6")}
+    </div><div style="display:none"></div>
     <div class="statStrip">
       <div class="stat"><div class="label">Strength index</div><div class="value">${fmt(o.strength)}</div><div class="note">100 = early baseline · equal weight per muscle</div></div>
       <div class="stat"><div class="label">Consistency</div><div class="value">${fmt(o.cons.spw,1)}<span class="small"> /wk</span></div><div class="note">${fmt(o.cons.score)}% of 4×/week · ${o.cons.streak}-week streak</div></div>
@@ -1047,7 +1107,85 @@ function renderExercises(){
         <tbody>${recent.map(p=>`<tr><td>${niceDate(p.date)}</td><td>${fmt(p.score,1)} ${esc(ex.unit)}</td><td>${p.sets}</td><td>${p.volume?fmt(p.volume)+" lb-reps":"—"}</td></tr>`).join("")}</tbody></table>
         </div></details>`}).join("")||`<p class="muted">No exercises in this category yet.</p>`}</div>`;
 }
-function renderAll(){if(!rows.length)return;renderChips();renderSummary();renderRecovery();renderAbout();renderPercentiles();renderStoredAi();renderOverall();renderCategories();renderExercises();renderManual();renderRecommendation()}
+
+function ringBox(name,value,max,display,sub,color){
+  const c=2*Math.PI*34,frac=value===null||!Number.isFinite(value)?0:clamp(value/max,0,1);
+  return `<div class="ringBox"><svg viewBox="0 0 86 86" role="img" aria-label="${name} ${display}">
+    <circle cx="43" cy="43" r="34" fill="none" stroke="#e7edf1" stroke-width="8"/>
+    <circle cx="43" cy="43" r="34" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round"
+      stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c*(1-frac)).toFixed(1)}"
+      transform="rotate(-90 43 43)" style="transition:stroke-dashoffset 1s var(--ease)"/>
+    <text x="43" y="49" text-anchor="middle" font-size="19" font-weight="850" fill="var(--text)">${display}</text></svg>
+    <div class="ringName">${name}</div><div class="ringSub">${sub}</div></div>`;
+}
+function recoveryPct(){const r=recoverySummary();if(!r||!Number.isFinite(r.lastSleepHrs))return null;
+  return clamp(Math.round(r.lastSleepHrs/8*100),0,100)}
+function recoverySub(){const r=recoverySummary();if(!r||!Number.isFinite(r.lastSleepHrs))return "sleep / 8h";
+  return fmt(r.lastSleepHrs,1)+"h sleep"}
+let histSelected=null;
+function renderHistory(){
+  const byDay=new Map();
+  for(const r of rows){const k=isoDate(r.dateObj);if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(r)}
+  $("#histCount").textContent=`${byDay.size} workout days`;
+  if(!histSelected)histSelected=isoDate(maxDate());
+  const first=rows[0].dateObj,last=maxDate();
+  const months=[];let cur=new Date(Date.UTC(last.getUTCFullYear(),last.getUTCMonth(),1));
+  const floor=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),1));
+  while(cur>=floor){months.push(new Date(cur));cur=new Date(Date.UTC(cur.getUTCFullYear(),cur.getUTCMonth()-1,1))}
+  const dumbbell=`<svg class="dIcon" viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>`;
+  const todayK=isoDate(new Date());
+  $("#calScroll").innerHTML=months.map(m=>{
+    const y=m.getUTCFullYear(),mo=m.getUTCMonth(),days=new Date(Date.UTC(y,mo+1,0)).getUTCDate();
+    const lead=(new Date(Date.UTC(y,mo,1)).getUTCDay()+6)%7;
+    let cells=["Mo","Tu","We","Th","Fr","Sa","Su"].map(d=>`<div class="calDow">${d}</div>`).join("");
+    cells+='<div class="calDay empty"></div>'.repeat(lead);
+    for(let d=1;d<=days;d++){
+      const k=`${y}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+      const sets=byDay.get(k)?.length||0;
+      cells+=`<button type="button" class="calDay ${sets?"workout":""} ${sets>=21?"heavy":""} ${k===todayK?"today":""} ${k===histSelected?"selected":""}" data-day="${k}" aria-label="${k}${sets?`, ${sets} sets`:""}"><span>${d}</span>${sets?dumbbell:""}</button>`;
+    }
+    const label=m.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
+    const count=[...byDay.keys()].filter(k=>k.startsWith(`${y}-${String(mo+1).padStart(2,"0")}`)).length;
+    return `<div class="calMonth"><h3>${label} <span class="small muted">· ${count} sessions</span></h3><div class="calGrid">${cells}</div></div>`;
+  }).join("");
+  $$("#calScroll .calDay[data-day]").forEach(b=>b.onclick=()=>{histSelected=b.dataset.day;renderHistory()});
+  const dayRows=byDay.get(histSelected)||[];
+  const dObj=parseCsvDate(histSelected.split("-").reverse().join("-"));
+  if(!dayRows.length){$("#histDay").innerHTML=`<div class="card"><h2>${niceDate(dObj)}</h2><p class="sub">Rest day — no workout logged.</p></div>`;return}
+  const byEx=new Map();
+  for(const r of dayRows){if(!byEx.has(r.exercise))byEx.set(r.exercise,{cat:r.category,sets:[]});byEx.get(r.exercise).sets.push(r)}
+  const volume=dayRows.reduce((a,r)=>a+(r.weight>0?r.weight*r.reps:0),0);
+  $("#histDay").innerHTML=`<div class="card"><div class="row spread"><div><h2>${niceDate(dObj)}</h2>
+    <p class="sub" style="margin:0">${byEx.size} exercises · ${dayRows.length} sets${volume?` · ${fmt(volume)} lbs total volume`:""}</p></div>
+    <span class="pill good">Workout</span></div>
+    ${[...byEx.entries()].map(([name,g])=>`<div class="histEx"><div><b>${esc(name)}</b>
+      <div class="histSets"><span class="catDot" style="background:${catColor(g.cat)}"></span>${esc(g.cat)} · ${g.sets.map(s=>s.category==="cardio"?`${fmt(s.distance)}m${s.time?` · ${fmt(s.time/60,1)} min`:""}`:s.weight>0?`${fmt(s.weight,1)}×${fmt(s.reps)}`:s.weight<0?`assist ${fmt(Math.abs(s.weight))}×${fmt(s.reps)}`:`BW×${fmt(s.reps)}`).join(" &nbsp;·&nbsp; ")}</div></div>
+      <span class="pill">${g.sets.length} sets</span></div>`).join("")}
+    <div class="row" style="margin-top:12px"><button class="btn secondary" id="histEdit" type="button">Open in Log to edit</button></div></div>`;
+  $("#histEdit").onclick=()=>{switchTab("log");setLogDate(histSelected)};
+}
+function renderVolume(){
+  const asOf=maxDate(),sets=setsStats(asOf);
+  const cats=Object.entries(sets.byCategory).filter(([c])=>c!=="cardio"&&c!=="other").sort((a,b)=>b[1]-a[1]);
+  const maxV=Math.max(12,...cats.map(([,v])=>v));
+  const cardio=rows.filter(r=>r.category==="cardio"&&r.dateObj>addDays(asOf,-28)&&r.dateObj<=asOf);
+  const cardioMin=cardio.reduce((a,r)=>a+(r.time||0),0)/60/4;
+  const cardioKm=cardio.reduce((a,r)=>a+(r.distance||0),0)/1000/4;
+  const cardio12=rows.filter(r=>r.category==="cardio"&&r.dateObj>addDays(asOf,-84)&&r.dateObj<=asOf)
+    .reduce((a,r)=>a+(r.time||0),0)/60/12;
+  $("#volumeSection").innerHTML=`<div class="card"><div class="row spread"><div><h2>Weekly volume by muscle</h2>
+    <p class="sub" style="margin:0">Average sets per week, last 4 weeks. Around 9–15 hard sets per muscle is a productive range for most lifters.</p></div>
+    <span class="pill">${fmt(sets.avg4)} sets/wk total</span></div>
+    <div style="margin-top:10px">${cats.map(([c,v])=>`<div class="volRow">
+      <b style="text-transform:capitalize"><span class="catDot" style="background:${catColor(c)}"></span>${esc(c)}</b>
+      <div class="volTrack"><i style="width:${clamp(v/maxV*100,0,100)}%;background:${catColor(c)}"></i></div>
+      <span class="volVal">${fmt(v,1)}<small>sets / wk</small></span></div>`).join("")}
+    <div class="volRow"><b><span class="catDot" style="background:${catColor("cardio")}"></span>Cardio</b>
+      <div class="volTrack"><i style="width:${clamp(cardioMin/150*100,0,100)}%;background:${catColor("cardio")}"></i></div>
+      <span class="volVal">${fmt(cardioMin)}<small>min / wk</small></span></div></div>
+    <p class="small muted" style="margin:10px 0 0">Cardio: ${fmt(cardioMin)} min/week and ${fmt(cardioKm,1)} km/week over the last 4 weeks (${fmt(cardio12)} min/week over 12). WHO guideline is 150 min/week of moderate activity including daily steps.</p></div>`;
+}
+function renderAll(){if(!rows.length)return;renderChips();renderSummary();renderRecovery();renderAbout();renderPercentiles();renderStoredAi();renderOverall();renderCategories();renderVolume();renderExercises();renderHistory();renderManual();renderRecommendation()}
 
 /* ---------- log editor ---------- */
 function catalogue(){
@@ -1613,7 +1751,7 @@ $("#testGithub").onclick=async()=>{
 };
 function switchTab(name){
   $$(".tab").forEach(t=>{const on=t.dataset.tab===name;t.classList.toggle("active",on);t.setAttribute("aria-selected",on)});
-  for(const n of["progress","log","setup"])$("#tab-"+n).classList.toggle("hidden",n!==name);
+  for(const n of["progress","log","history","setup"])$("#tab-"+n).classList.toggle("hidden",n!==name);
   window.scrollTo({top:0,behavior:"smooth"});
 }
 $$(".tab").forEach(t=>t.onclick=()=>switchTab(t.dataset.tab));
