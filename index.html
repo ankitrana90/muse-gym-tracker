@@ -1525,7 +1525,7 @@ function aiPayload(){
       sessionMinutes:gymData.profile.sessionMinutes||60,exercisesPerSession:8,setsPerExercise:3,repsPerSet:10},
     stats:snapshotStats(),
     percentileMethod:"All exercises in each category contribute; recency-weighted (60-day half-life), age/bodyweight adjusted estimate vs regular lifters.",
-    weightConvention:"Dumbbell exercises are logged in lbs PER HAND (total load = lbs x2), except Goblet Squat and Overhead Tricep Extension which use a single dumbbell. Percentiles already use total load. When prescribing weightLbs for a dumbbell exercise, give the per-hand weight.",
+    weightConvention:"Dumbbell exercises are logged in lbs PER HAND (total load = lbs x2), except Goblet Squat and Overhead Tricep Extension which use a single dumbbell. Machine and cable weights are the indicated stack/plate weight with no pulley-ratio or machine-bar correction; treat them as consistent indicated load. Percentiles already use total load. When prescribing weightLbs for a dumbbell exercise, give the per-hand weight.",
     categories:pcts.map(x=>({category:x.category,percentile:+x.percentile.toFixed(1),level:percentileLevel(x.percentile),
       contributions:x.parts.map(p=>({exercise:p.exercise,percentile:+p.percentile.toFixed(0),daysAgo:p.ageDays,current3x10Eq:+p.current.toFixed(1),unit:p.unit,...(isPerHand(p.exercise)?{dumbbellPerHand:true,totalLoad3x10Eq:+(p.current*2).toFixed(1)}:{})}))})),
     exercises:exercises.filter(e=>e.category!=="cardio").map(e=>{const c=exerciseCurrent(e);return{
