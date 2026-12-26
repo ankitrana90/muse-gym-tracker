@@ -947,19 +947,19 @@ const BENCHMARKS=[ /* order matters: specific before generic. Anchors = est 1RM/
    reconciled Dec 2026 with an independent review against StrengthLevel tables (discounted for self-selection).
    Dumbbell patterns use TOTAL load (per-hand anchors doubled) because logged lbs are per hand. */
  [/leg press/, [.9,1.4,2.1,3.0,4.0]],[/goblet squat/, [.22,.33,.5,.7,.95]],[/squat/, [.55,.85,1.3,1.75,2.25]],
- [/leg extension/, [.45,.7,1.05,1.5,2.0]],[/hamstring curl|leg curl/, [.35,.55,.85,1.2,1.6]],[/high knees/, null],
- [/assisted pull|pull-up|pull up/, [.7,.9,1.15,1.38,1.65]],[/lat pull|pull down|pulldown/, [.5,.7,.98,1.3,1.65]],
- [/face pull/, [.15,.25,.45,.7,1.0]],[/upright row/, [.22,.38,.6,.9,1.25]],
- [/row/, [.5,.72,1.0,1.35,1.7]],
+ [/leg extension/, [.53,.83,1.24,1.77,2.36]],[/hamstring curl|leg curl/, [.35,.55,.85,1.2,1.6]],[/high knees/, null],
+ [/assisted pull|pull-up|pull up/, [.58,.75,.96,1.15,1.38]],[/lat pull|pull down|pulldown/, [.5,.7,.98,1.3,1.65]],
+ [/face pull/, [.19,.32,.57,.89,1.27]],[/cable upright row/, [.31,.54,.85,1.28,1.77]],[/upright row/, [.25,.43,.67,1.0,1.4]],
+ [/hammer-grip row|machine.*row/, [.63,.91,1.26,1.7,2.14]],[/row/, [.5,.72,1.0,1.35,1.7]],
  [/cable fly/, [.04,.07,.13,.21,.32]],[/plate-loaded incline fly/, [.12,.2,.32,.48,.68]],[/dumbbell.*fly|fly.*dumbbell/, [.14,.24,.42,.66,.96]],[/fly|pec dec/, [.4,.65,.95,1.35,1.8]],
  [/incline.*press|press.*incline/, [.4,.62,.92,1.3,1.75]],[/chest press|bench press/, [.45,.7,1.05,1.5,2.0]],
  [/shoulder press/, [.3,.55,.85,1.25,1.7]],[/lateral raise/, [.1,.18,.32,.52,.76]],
  [/preacher/, [.2,.32,.52,.76,1.02]],
- [/hammer curl/, [.22,.36,.54,.76,1.04]],[/rope.*curl/, [.18,.3,.48,.7,.98]],[/curl/, [.22,.36,.55,.78,1.05]],
- [/kickback/, [.05,.1,.18,.28,.4]],[/tricep press/, [.45,.7,1.05,1.5,2.0]],
- [/single dumbbell overhead|dumbbell overhead/, [.12,.2,.32,.48,.68]],[/overhead tricep/, [.14,.24,.4,.6,.85]],
+ [/hammer curl/, [.22,.36,.54,.76,1.04]],[/rope.*curl/, [.15,.26,.41,.6,.83]],[/curl/, [.22,.36,.55,.78,1.05]],
+ [/kickback/, [.05,.1,.18,.28,.4]],[/tricep press/, [.57,.89,1.33,1.9,2.53]],
+ [/single dumbbell overhead|dumbbell overhead/, [.15,.24,.39,.59,.83]],[/overhead tricep/, [.14,.24,.4,.6,.85]],
  [/v-bar/, [.28,.45,.68,.98,1.32]],[/rope.*pushdown/, [.18,.32,.52,.78,1.08]],[/pushdown|tricep extension/, [.2,.34,.55,.82,1.15]],
- [/ab crunch/, [.2,.35,.55,.8,1.1]],[/forearm/, [.2,.36,.6,.9,1.3]]
+ [/ab crunch/, [.2,.35,.55,.8,1.1]],[/forearm/, [.23,.42,.7,1.05,1.52]]
 ];
 function ageFactor(age){age=+age||30;return age<40?1:age<50?.94:age<60?.85:age<70?.74:.64}
 function percentileFromAnchors(value,anchors){
