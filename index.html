@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-version="design-v8">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -457,6 +457,66 @@ section,.card{scroll-margin-top:18px}
 .contribTable .sub2{display:block;color:var(--muted);font-size:12px;font-weight:500;margin-top:2px}
 .pctPill{display:inline-block;min-width:44px;text-align:center;padding:4px 8px;border-radius:99px;font-weight:850;background:var(--card2);border:1px solid var(--line)}
 @media(max-width:640px){.contribTable{font-size:13px}.contribTable th,.contribTable td{padding:9px 6px}}
+
+/* ===== Design v8 — editorial, one hero, progressive disclosure =====
+   Apple HIG: clarity, deference, depth only on the functional layer.
+   Motion: transform/opacity, 180–260ms, one ease. Colour: one accent. */
+:root{--bg:#f5f6f4;--bg2:#eceeea;--card:#ffffff;--card2:#f4f6f2;--line:rgba(16,24,16,.09);
+  --text:#0d120c;--muted:#5c6659;--faint:#98a294;--ink:#10160e;--ink2:#1a2216;
+  --accent:#b9f26d;--accent-strong:#3e7a14;--accent-ink:#16240a;--chip:#eef1ea;--input:#ffffff;
+  --chart:#57a639;--heat0:#e6eae1;--glass:rgba(250,251,248,.72);--glass-line:rgba(16,24,16,.1);
+  --radius:28px;--shadow:0 1px 2px rgba(16,24,16,.04),0 18px 44px rgba(16,24,16,.06)}
+:root[data-theme="dark"]{--bg:#0c0f0a;--bg2:#11150e;--card:#171c13;--card2:#1e2519;--line:rgba(240,246,232,.1);
+  --text:#f2f5ec;--muted:#a9b39e;--faint:#77816c;--chip:#222a1c;--input:#12170e;--heat0:#222a1c;
+  --glass:rgba(18,23,14,.72);--glass-line:rgba(240,246,232,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 18px 44px rgba(0,0,0,.35)}
+body{background:linear-gradient(180deg,var(--bg),var(--bg2))}
+.wrap{max-width:860px;padding:28px 20px 128px}
+header.top{margin:6px 0 2px}
+.brand{margin-bottom:20px}.brandmark{width:34px;height:34px;border-radius:10px}
+h1{font-size:clamp(40px,9vw,64px);letter-spacing:-.04em;line-height:.98;font-weight:850}
+#dataMeta{font-size:14px;margin-top:10px}
+.card{border-radius:var(--radius);padding:24px;margin:16px 0;border-color:var(--line)}
+h2{font-size:22px;letter-spacing:-.025em}
+/* Hero: the one answer */
+#summaryCard{padding:28px;margin-top:20px;background:var(--card);color:var(--text);border:1px solid var(--line)}
+#summaryCard h2{font-size:clamp(26px,6vw,36px);line-height:1.12;letter-spacing:-.03em;max-width:26ch}
+#summaryCard .sub{font-size:16px;line-height:1.55}
+.ringTrio{gap:10px;margin-top:22px}
+.ringBox{border-radius:22px;padding:16px 4px 12px;background:var(--card2);border-color:transparent}
+.ringBox svg{width:92px;height:92px}
+/* Folds: iOS grouped-inset disclosure rows */
+details.fold{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);margin:16px 0;overflow:hidden}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;
+  min-height:72px;padding:18px 24px;-webkit-tap-highlight-color:transparent}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary:active{background:var(--card2)}
+.foldText{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.foldTitle{font-size:19px;font-weight:800;letter-spacing:-.02em}
+.foldTake{font-size:14px;line-height:1.4;color:var(--muted)}
+.foldChev{flex:none;width:30px;height:30px;border-radius:50%;background:var(--chip);color:var(--muted);
+  display:grid;place-items:center;font-size:19px;font-weight:700;line-height:1;
+  transition:transform .26s var(--ease),background .2s,color .2s}
+details.fold[open]>summary .foldChev{transform:rotate(90deg);background:var(--ink);color:var(--accent)}
+.foldBody{padding:2px 24px 24px;border-top:1px solid var(--line)}
+.foldBody .card{background:transparent;border:0;box-shadow:none;border-radius:0;padding:18px 0 4px;margin:0}
+.foldBody .card+.card,.foldBody>div+div{border-top:1px solid var(--line)}
+#percentileSection h2,#recoverySection h2,.foldDup{display:none}
+.foldBody .ringBox,.foldBody .stat{background:var(--card2)}
+/* Controls */
+.btn{border-radius:999px;padding:12px 20px;font-weight:800}
+.chip{border-radius:999px;background:var(--chip);border-color:transparent}
+.chip.active{background:var(--ink);color:var(--accent)}
+.tabs{box-shadow:0 14px 38px rgba(16,24,16,.16),inset 0 1px 0 rgba(255,255,255,.4)}
+.tab{min-height:52px;font-weight:800}
+.tab svg{width:26px;height:26px}
+footer{color:var(--faint);font-size:12.5px;text-align:center;margin:28px 0 0}
+@media(max-width:520px){.wrap{padding:20px 14px 124px}.card{padding:20px}#summaryCard{padding:22px}
+  details.fold>summary{padding:16px 20px;min-height:68px}.foldBody{padding:2px 20px 20px}
+  .ringBox svg{width:78px;height:78px}}
+@media (prefers-reduced-motion:reduce){.foldChev,.tab,.chip,.btn{transition:none}html{scroll-behavior:auto}}
+@media (prefers-reduced-transparency:reduce){.tabs{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 </head>
 <body>
@@ -514,33 +574,49 @@ section,.card{scroll-margin-top:18px}
 
   <section class="tabPage" id="tab-progress">
     <div class="card" id="summaryCard"><div class="skeleton" style="height:26px;width:55%"></div><div class="skeleton" style="height:16px;width:80%;margin-top:12px"></div><div class="skeleton" style="height:96px;margin-top:18px"></div></div>
-    <div id="recoverySection"></div>
-    <div id="aboutSection"></div>
-    <div id="percentileSection"></div>
-
-    <div class="card">
-      <div class="row spread">
-        <div><h2>AI review &amp; 7-day plan</h2><p class="sub" style="margin:0">Only runs when you tap the button. Uses Claude Haiku 5.5, the cheapest model, and saves the review to <b>gym-data.json</b> so it appears on every device until the next review.</p></div>
-        <div class="row">
-          <button class="btn secondary" id="copyPrompt" type="button">Copy prompt for free Claude</button>
-          <button class="btn" id="aiButton" type="button">Review with Claude</button>
-        </div>
+    <details class="fold" open>
+      <summary><span class="foldText"><span class="foldTitle">Estimated gym percentile</span><span class="foldTake">Where you stand vs regular gym-goers, muscle by muscle — and what the next level takes.</span></span><span class="foldChev" aria-hidden="true">›</span></summary>
+      <div class="foldBody">
+        <div id="percentileSection"></div>
       </div>
-      <div id="aiOutput" style="margin-top:14px"></div>
-      <div id="aiHistory"></div>
-    </div>
-
-    <div class="card">
-      <h2>View</h2>
-      <div class="chips" id="rangeChips"></div>
-      <div class="chips" id="categoryChips"></div>
-      <p class="small muted" style="margin:0">Chips replace dropdowns. Category cards below are also tappable.</p>
-    </div>
-
-    <div id="overallSection"></div>
-    <div id="categorySection"></div>
-    <div id="volumeSection"></div>
-    <div id="exerciseSection"></div>
+    </details>
+    <details class="fold">
+      <summary><span class="foldText"><span class="foldTitle">Recovery · today</span><span class="foldTake">Sleep, readiness and Apple Health signals for today’s session.</span></span><span class="foldChev" aria-hidden="true">›</span></summary>
+      <div class="foldBody">
+        <div id="recoverySection"></div>
+      </div>
+    </details>
+    <details class="fold">
+      <summary><span class="foldText"><span class="foldTitle">AI review &amp; 7-day plan</span><span class="foldTake">Plain-English verdict, targets and next session — only when you ask.</span></span><span class="foldChev" aria-hidden="true">›</span></summary>
+      <div class="foldBody">
+            <div class="card">
+              <div class="row spread">
+                <div><h2 class="foldDup">AI review &amp; 7-day plan</h2><p class="sub" style="margin:0">Only runs when you tap the button. Uses Claude Haiku 5.5, the cheapest model, and saves the review to <b>gym-data.json</b> so it appears on every device until the next review.</p></div>
+                <div class="row">
+                  <button class="btn secondary" id="copyPrompt" type="button">Copy prompt for free Claude</button>
+                  <button class="btn" id="aiButton" type="button">Review with Claude</button>
+                </div>
+              </div>
+              <div id="aiOutput" style="margin-top:14px"></div>
+              <div id="aiHistory"></div>
+            </div>
+      </div>
+    </details>
+    <details class="fold">
+      <summary><span class="foldText"><span class="foldTitle">Deep dive</span><span class="foldTake">Trends, weekly volume and every exercise, normalised to 3 × 10.</span></span><span class="foldChev" aria-hidden="true">›</span></summary>
+      <div class="foldBody">
+            <div class="card">
+              <h2>View</h2>
+              <div class="chips" id="rangeChips"></div>
+              <div class="chips" id="categoryChips"></div>
+              <p class="small muted" style="margin:0">Chips replace dropdowns. Category cards below are also tappable.</p>
+            </div>
+        <div id="overallSection"></div>
+        <div id="categorySection"></div>
+        <div id="volumeSection"></div>
+        <div id="exerciseSection"></div>
+      </div>
+    </details>
   </section>
 
   <section class="tabPage hidden" id="tab-log">
@@ -614,6 +690,7 @@ section,.card{scroll-margin-top:18px}
   </section>
 
   <section class="tabPage hidden" id="tab-setup">
+    <div id="aboutSection"></div>
     <div class="card">
       <h2>Connection setup</h2>
       <p class="sub">These values are encrypted in this browser with your password. Do not commit tokens or API keys to GitHub.</p>
@@ -647,7 +724,7 @@ section,.card{scroll-margin-top:18px}
     </div>
   </section>
 
-  <footer>Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v8 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
