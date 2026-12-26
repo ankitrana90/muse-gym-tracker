@@ -1730,21 +1730,25 @@ function renderWorkoutCard(rec,sourceLabel){
     <h3>${esc(rec.title||"Next session")} — ${esc(rec.focus||"")}</h3></div>
     <span class="pill">${rec.estimatedMinutes||55} min · ${(rec.exercises||[]).length} exercises</span></div>
     ${rec.rationale?`<p class="sub">${esc(rec.rationale)}</p>`:""}${exerciseRows(rec.exercises)}
-    <div class="row" style="margin-top:12px"><button class="btn" id="addRecommendation" type="button">Add this workout to the selected day</button></div></div>`;
+    <div class="row" style="margin-top:12px"><button class="btn addRecommendation" type="button">Add this workout to the selected day</button></div></div>`;
 }
 function bindRecommendationButton(){
-  const b=$("#addRecommendation");if(!b)return;
-  b.onclick=()=>{
-    const rec=gymData.latestRecommendation;if(!rec)return;
-    for(const e of rec.exercises||[]){
+  $$(".addRecommendation").forEach(b=>b.onclick=()=>{
+    const rec=gymData.latestRecommendation||gymData.reviews?.at(-1)?.review?.recommendedWorkout;
+    if(!rec?.exercises?.length){toast("No recommended workout to add yet",true);return}
+    let added=0;
+    for(const e of rec.exercises){
       const hit=matchExercise(e.name);
       const sets=Array.from({length:e.sets||3},()=>({weight:+e.weightLbs||0,reps:e.reps||10}));
       const existing=draft.find(x=>x.name.toLowerCase()===hit.name.toLowerCase());
       if(existing)existing.sets=sets;else draft.push({name:hit.name,category:e.category||hit.category,sets});
+      added++;
     }
-    renderDraft();renderManual();toast("Recommended workout added — check weights, then Save day to GitHub");
+    switchTab("log");renderDraft();renderManual();
+    $$("#draftList details.ex").forEach(d=>d.open=true);
+    toast(`${added} exercises added — edit weights/reps below, then Save day to GitHub`);
     $("#draftList").scrollIntoView({behavior:"smooth"});
-  };
+  });
 }
 function workoutChecklist(rec){
   const lines=[`🏋️ ${rec.title||"Next session"} — ${rec.focus||""} (${rec.estimatedMinutes||55} min)`,""];
@@ -1831,7 +1835,7 @@ $("#aiButton").onclick=async()=>{
     gymData.reviews=[...(gymData.reviews||[]),entry];
     if(review.recommendedWorkout)gymData.latestRecommendation={...review.recommendedWorkout,date:entry.date,source:"AI review"};
     await saveGymData(`AI gym review ${entry.date}`);
-    renderStoredAi();renderRecommendation();
+    renderStoredAi();renderRecommendation();bindRecommendationButton();
     toast(`AI review saved · cost about $${usage.costUsd.toFixed(5)}`);
   }catch(err){$("#aiOutput").innerHTML=`<div class="notice">AI review failed: ${esc(err.message)}</div>`;renderStoredAi()}
   finally{btn.disabled=false;btn.textContent="Review with Claude"}
