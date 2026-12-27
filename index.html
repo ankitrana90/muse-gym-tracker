@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v18.1">
+<html lang="en" data-version="design-v18.2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -717,6 +717,10 @@ footer{padding:12px 16px}
 .mbN{font-size:12px;font-weight:700;color:#555}
 .mbBar{width:100%;max-width:26px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#a3e635,#65a30d)}
 .mbL{font-size:11px;color:#8e8e93}
+
+.monthBars{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}
+.monthBars::-webkit-scrollbar{display:none}
+.mb{flex:0 0 34px}
 </style>
 </head>
 <body>
@@ -925,7 +929,7 @@ footer{padding:12px 16px}
     </div>
   </section>
 
-  <footer>Design v18.1 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v18.2 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -1399,11 +1403,13 @@ function renderSummary(){
     </div>
     ${(()=>{const days=new Set(rows.map(r=>isoDate(r.dateObj)));
       const months=[];const end=new Date(Date.UTC(asOf.getUTCFullYear(),asOf.getUTCMonth(),1));
-      for(let i=11;i>=0;i--){const m=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()-i,1));
-        const k=isoDate(m).slice(0,7);months.push({k,label:m.toLocaleDateString("en-GB",{month:"short",timeZone:"UTC"}),
+      const startM=new Date(Date.UTC(rows[0].dateObj.getUTCFullYear(),rows[0].dateObj.getUTCMonth(),1));
+      const span=(end.getUTCFullYear()-startM.getUTCFullYear())*12+end.getUTCMonth()-startM.getUTCMonth();
+      for(let i=span;i>=0;i--){const m=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()-i,1));
+        const k=isoDate(m).slice(0,7);months.push({k,label:m.toLocaleDateString("en-GB",{month:"short",timeZone:"UTC"})+(m.getUTCMonth()===0?" ’"+String(m.getUTCFullYear()).slice(2):""),
         n:[...days].filter(d=>d.startsWith(k)).length})}
       const max=Math.max(...months.map(m=>m.n),1);
-      const total12=months.reduce((a,m)=>a+m.n,0);
+      const total12=months.slice(-12).reduce((a,m)=>a+m.n,0);
       const avgWk=(o.cons.spw12||o.cons.spw);
       return `<div class="monthTrend"><div class="row spread"><h3>Workouts per month</h3>
         <span class="pill good">${fmt(avgWk,1)} sessions / week avg</span></div>
@@ -1412,7 +1418,7 @@ function renderSummary(){
           <span class="mbL">${m.label}</span></div>`).join("")}</div>
         <p class="small muted" style="margin:8px 0 0">${total12} workout days in the last 12 months · average ${fmt(total12/52,1)} sessions/week over the year · ${fmt(o.cons.spw,1)}/week in the last 4 weeks (target 4).</p></div>`})()}`
 }
-function renderAbout(){
+function renderAbout(){requestAnimationFrame(()=>{const mb=document.querySelector(".monthBars");if(mb)mb.scrollLeft=mb.scrollWidth});
   const p=gymData.profile;
   const aboutOpen=!(p.age&&p.weightKg);
   $("#aboutSection").innerHTML=`<details class="card aboutCard" ${aboutOpen?"open":""}>
