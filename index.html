@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v8.2">
+<html lang="en" data-version="design-v9">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -517,6 +517,27 @@ footer{color:var(--faint);font-size:12.5px;text-align:center;margin:28px 0 0}
   .ringBox svg{width:78px;height:78px}}
 @media (prefers-reduced-motion:reduce){.foldChev,.tab,.chip,.btn{transition:none}html{scroll-behavior:auto}}
 @media (prefers-reduced-transparency:reduce){.tabs{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Design v9 — mobile_app_ui_design: 60/30/10, 8pt grid, thumb zone, Peak-End */
+:root{--accentSoft:color-mix(in srgb,var(--accent,#65a30d) 8%,transparent)}
+body{font-size:15px;line-height:1.45}
+h2{font-size:20px!important;letter-spacing:-.01em}h3{font-size:16px!important}
+.small,.sub{font-size:13px}.eyebrow{font-size:11px;letter-spacing:.08em}
+.card{padding:24px!important;margin-bottom:16px!important}
+.tabPage>*{margin-bottom:16px}
+.btn{min-height:52px;padding:0 20px;border-radius:999px;font-weight:650}
+.btn.secondary{background:var(--accentSoft)!important;border-color:transparent!important}
+.chip{min-height:44px;padding:0 16px}
+input,select,textarea{font-size:16px!important;min-height:48px}
+.saveBar{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;
+ background:color-mix(in srgb,var(--card,#fff) 88%,transparent);backdrop-filter:blur(16px) saturate(1.4);
+ padding:12px;border-radius:24px;box-shadow:0 12px 32px rgba(60,70,40,.16)}
+.saveBar .btn{flex:1}
+details.fold>summary{min-height:72px;padding:16px 20px}
+.toast{animation:peakIn .32s cubic-bezier(.34,1.56,.64,1)}
+@keyframes peakIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+@media (prefers-reduced-transparency:reduce){.saveBar{backdrop-filter:none;background:var(--card,#fff)}}
 </style>
 </head>
 <body>
