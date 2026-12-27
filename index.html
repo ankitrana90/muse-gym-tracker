@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v11">
+<html lang="en" data-version="design-v11.1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -1957,7 +1957,9 @@ $("#aiButton").onclick=async()=>{
   const btn=$("#aiButton");btn.disabled=true;btn.textContent="Claude is reviewing…";
   $("#aiOutput").innerHTML=`<p class="muted">Sending a compact summary to ${AI_MODEL}…</p>`;
   try{
-    const {text,usage}=await callClaude(reviewPrompt(),4500,REVIEW_SCHEMA);
+    let res;try{res=await callClaude(reviewPrompt(),8000,REVIEW_SCHEMA)}
+    catch(e){if(!/output space/.test(e.message))throw e;res=await callClaude(reviewPrompt()+"\nBe concise: short verdict, max 3 items per list, one sentence per category note.",12000,REVIEW_SCHEMA)}
+    const {text,usage}=res;
     const review=normaliseReview(parseJsonReply(text));
     const entry={id:`review-${Date.now()}`,date:isoDate(new Date()),model:AI_MODEL,usage,stats:snapshotStats(),review};
     gymData.reviews=[...(gymData.reviews||[]),entry];
