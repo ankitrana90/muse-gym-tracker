@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v15">
+<html lang="en" data-version="design-v16">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -658,6 +658,22 @@ body{background:#f2f3f7!important}
 .calScroll{max-height:none;overflow:visible}
 .exRow,.histEx{background:#f7f7fa!important;border:0!important;border-radius:20px!important}
 .chip{background:#fff}
+
+/* Design v16 — edge-to-edge, month pager, Motra day strip */
+.wrap{padding:14px 8px 120px!important}
+.card,.fold{border-radius:20px!important}
+.tabs{left:8px;right:8px}
+.monthNav{width:48px;height:48px;border-radius:50%;border:0;background:#f2f3f7;font-size:26px;line-height:1;color:#111}
+.monthNav:disabled{opacity:.3}
+.dayStrip{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 14px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.dayStrip::-webkit-scrollbar{display:none}
+.dayPill{flex:0 0 auto;width:52px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-radius:16px;scroll-snap-align:center}
+.dpDow{font-size:12px;font-weight:600;color:#8e8e93}
+.dpCircle{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:#111;background:#f2f3f7}
+.dpCircle.workout{background:#16181d;color:#fff;font-size:19px}
+.dpCircle.cardio{background:#a3e635;font-size:19px}
+.dpNum{font-size:12px;color:#8e8e93}
+.dayPill.sel{background:#eef6e2;outline:2px solid var(--accent,#84cc16)}
 </style>
 </head>
 <body>
@@ -764,6 +780,7 @@ body{background:#f2f3f7!important}
     <div class="card">
       <h2>Log / edit a day</h2>
       <p class="sub">Pick a date. Existing exercises for that day appear below; saving replaces only that date in <b>exercise.csv</b>.</p>
+      <div id="dayStrip" class="dayStrip"></div>
       <div class="dateNav">
         <button class="btn secondary" id="prevDay" type="button">← Prev</button>
         <div class="field"><label>Workout date</label><input type="date" id="logDate"></div>
@@ -865,7 +882,7 @@ body{background:#f2f3f7!important}
     </div>
   </section>
 
-  <footer>Design v15 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v16 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -1481,16 +1498,17 @@ function recoveryPct(){const r=recoverySummary();if(!r||!Number.isFinite(r.lastS
   return clamp(Math.round(r.lastSleepHrs/8*100),0,100)}
 function recoverySub(){const r=recoverySummary();if(!r||!Number.isFinite(r.lastSleepHrs))return "sleep / 8h";
   return fmt(r.lastSleepHrs,1)+"h sleep"}
-let histSelected=null;
+let histSelected=null,histMonth=null;
 function renderHistory(){
   const byDay=new Map();
   for(const r of rows){const k=isoDate(r.dateObj);if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(r)}
   $("#histCount").textContent=`${byDay.size} workout days`;
   if(!histSelected)histSelected=isoDate(maxDate());
   const first=rows[0].dateObj,last=maxDate();
-  const months=[];let cur=new Date(Date.UTC(last.getUTCFullYear(),last.getUTCMonth(),1));
-  const floor=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),1));
-  while(cur>=floor){months.push(new Date(cur));cur=new Date(Date.UTC(cur.getUTCFullYear(),cur.getUTCMonth()-1,1))}
+  if(!histMonth)histMonth=histSelected.slice(0,7);
+  const [hy,hm]=histMonth.split("-").map(Number);
+  const months=[new Date(Date.UTC(hy,hm-1,1))];
+  const floorK=isoDate(first).slice(0,7),ceilK=isoDate(last).slice(0,7);
   const dumbbell=`<svg class="dIcon" viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>`;
   const todayK=isoDate(new Date());
   $("#calScroll").innerHTML=months.map(m=>{
@@ -1505,9 +1523,15 @@ function renderHistory(){
     }
     const label=m.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
     const count=[...byDay.keys()].filter(k=>k.startsWith(`${y}-${String(mo+1).padStart(2,"0")}`)).length;
-    return `<div class="calMonth"><h3>${label} <span class="small muted">· ${count} sessions</span></h3><div class="calGrid">${cells}</div></div>`;
+    return `<div class="calMonth"><div class="row spread"><button type="button" class="monthNav" id="histPrev" ${histMonth<=floorK?"disabled":""} aria-label="Previous month">‹</button><h3 style="margin:0">${label} <span class="small muted">· ${count} sessions</span></h3><button type="button" class="monthNav" id="histNext" ${histMonth>=ceilK?"disabled":""} aria-label="Next month">›</button></div><div class="calGrid">${cells}</div></div>`;
   }).join("");
   $$("#calScroll .calDay[data-day]").forEach(b=>b.onclick=()=>{histSelected=b.dataset.day;renderHistory()});
+  const shiftMonth=n=>{const d=new Date(Date.UTC(hy,hm-1+n,1));histMonth=isoDate(d).slice(0,7);renderHistory()};
+  const pv=$("#histPrev"),nx=$("#histNext");if(pv)pv.onclick=()=>shiftMonth(-1);if(nx)nx.onclick=()=>shiftMonth(1);
+  const cs=$("#calScroll");let tx=null;
+  cs.ontouchstart=e=>tx=e.touches[0].clientX;
+  cs.ontouchend=e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;
+    if(dx<-50&&histMonth<ceilK)shiftMonth(1);else if(dx>50&&histMonth>floorK)shiftMonth(-1)};
   const dayRows=byDay.get(histSelected)||[];
   const dObj=parseCsvDate(histSelected.split("-").reverse().join("-"));
   if(!dayRows.length){$("#histDay").innerHTML=`<div class="card"><h2>${niceDate(dObj)}</h2><p class="sub">Rest day — no workout logged.</p></div>`;return}
@@ -1576,7 +1600,21 @@ function setLogDate(iso){
   $("#dayStatus").innerHTML=dayRows.length
     ?`<div class="notice oknotice">${grouped.size} exercises · ${dayRows.length} sets already logged on ${niceDate(parseISO(iso))}. Edit below, then save.</div>`
     :`<div class="notice">Nothing logged on ${niceDate(parseISO(iso))} yet. Describe it or add manually below.</div>`;
-  renderDraft(); renderManual();
+  renderDayStrip(iso); renderDraft(); renderManual();
+}
+function renderDayStrip(selected){
+  const el=$("#dayStrip");if(!el)return;
+  const byDay=new Map();for(const r of rows){const k=isoDate(r.dateObj);if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(r)}
+  const base=parseISO(selected);let html="";
+  for(let i=-21;i<=7;i++){const d=new Date(base);d.setUTCDate(d.getUTCDate()+i);const k=isoDate(d);
+    const dayR=byDay.get(k)||[],cardio=dayR.some(r=>r.category==="cardio"),strength=dayR.some(r=>r.category!=="cardio");
+    html+=`<button type="button" class="dayPill ${k===selected?"sel":""}" data-strip="${k}">
+      <span class="dpDow">${"SMTWTFS"[d.getUTCDay()]}</span>
+      <span class="dpCircle ${strength?"workout":cardio?"cardio":""}">${strength||cardio?"🏋":d.getUTCDate()}</span>
+      <span class="dpNum">${d.getUTCDate()}</span></button>`}
+  el.innerHTML=html;
+  el.querySelectorAll("[data-strip]").forEach(b=>b.onclick=()=>setLogDate(b.dataset.strip));
+  el.querySelector(".sel")?.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"});
 }
 function renderDraft(){
   $("#draftCount").textContent=`${draft.length} exercises · ${draft.reduce((a,e)=>a+e.sets.length,0)} sets`;
