@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v12">
+<html lang="en" data-version="design-v12.1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -954,6 +954,14 @@ async function loadCsv(){
     toast(err.message,true);
   }
 }
+
+function effortOf(w){const age=gymData.profile.age||36,hrMax=220-age;
+  const avgPct=w.hr_average_bpm?Math.round(w.hr_average_bpm/hrMax*100):null;
+  const maxPct=w.hr_max_bpm?Math.round(w.hr_max_bpm/hrMax*100):null;
+  const label=avgPct===null?"":avgPct<60?"Light":avgPct<70?"Moderate":avgPct<80?"Hard":"Very hard";
+  return {avgPct,maxPct,label,hrMax}}
+function workoutOn(dateISO){return (healthData?.workouts||[]).filter(w=>String(w.start_datetime).startsWith(dateISO))
+  .sort((a,b)=>(b.active_duration_sec||0)-(a.active_duration_sec||0))[0]}
 function recoverySummary(){
   if(!healthData)return null;
   const days=Object.entries(healthData.daily||{}).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -966,9 +974,10 @@ function recoverySummary(){
     restingHr:avg(last7,"resting_hr_average_bpm"),hrv:avg(last7,"heart_rate_variability_ms"),
     steps:avg(last7,"step_count"),activeKcal:avg(last7,"active_energy_burned_kcal"),
     exerciseMin:avg(last7,"apple_exercise_time_sum"),spo2:avg(last7,"oxygen_saturation_average"),
-    workouts:(healthData.workouts||[]).slice(-5).map(w=>({type:w.workout_type,start:w.start_datetime,
+    workouts:(healthData.workouts||[]).slice(-10).map(w=>{const e=effortOf(w);return{type:w.workout_type,start:w.start_datetime,
       minutes:Math.round((w.active_duration_sec||0)/60),avgHr:Math.round(w.hr_average_bpm||0),
-      maxHr:w.hr_max_bpm,kcal:Math.round(w.energy_burned_kcal||0)}))};
+      maxHr:w.hr_max_bpm,kcal:Math.round(w.energy_burned_kcal||0),
+      effort:{label:e.label,avgPctHrMax:e.avgPct,maxPctHrMax:e.maxPct}}})};
 }
 function renderRecovery(){
   const el=$("#recoverySection"),r=recoverySummary();
@@ -1433,6 +1442,8 @@ function renderHistory(){
   $("#histDay").innerHTML=`<div class="card"><div class="row spread"><div><h2>${niceDate(dObj)}</h2>
     <p class="sub" style="margin:0">${byEx.size} exercises · ${dayRows.length} sets${volume?` · ${fmt(volume)} lbs total volume`:""}</p></div>
     <span class="pill good">Workout</span></div>
+    ${(()=>{const w=workoutOn(histSelected);if(!w)return"";const e=effortOf(w);
+      return `<p class="sub" style="margin:8px 0 0">❤️ Apple Health: ${Math.round(w.active_duration_sec/60)} min · avg HR ${Math.round(w.hr_average_bpm)} (${e.avgPct}% of est. max) · peak ${Math.round(w.hr_max_bpm)} · ${Math.round(w.energy_burned_kcal)} kcal · <b>${e.label} effort</b></p>`})()}
     ${[...byEx.entries()].map(([name,g])=>`<div class="histEx"><div><b>${esc(name)}</b>
       <div class="histSets"><span class="catDot" style="background:${catColor(g.cat)}"></span>${esc(g.cat)} · ${g.sets.map(s=>s.category==="cardio"?`${fmt(s.distance)}m${s.time?` · ${fmt(s.time/60,1)} min · ${fmt(s.distance/s.time*3.6,1)} km/h`:""}${Number.isFinite(s.incline)?` · ${fmt(s.incline)}% incline`:""}`:s.weight>0?`${fmt(s.weight,1)}${isPerHand(g.name)?" lbs/hand":""}×${fmt(s.reps)}`:s.weight<0?`assist ${fmt(Math.abs(s.weight))}×${fmt(s.reps)}`:`BW×${fmt(s.reps)}`).join(" &nbsp;·&nbsp; ")}</div></div>
       <span class="pill">${g.sets.length} sets</span></div>`).join("")}
@@ -1732,7 +1743,7 @@ function aiPayload(){
       exercise:e.name,muscle:e.category,current3x10Eq:+(c?.cur||0).toFixed(1),unit:e.unit,best:+(e.best||0).toFixed(1),
       index:Math.round(c?.index||0),change8wPct:Number.isFinite(c?.change)?+c.change.toFixed(1):null,
       daysSinceLast:c?.age,sessions:c?.sessions}}),
-    recentHistory:recentHistory(21),recovery:recoverySummary(),cardio:cardioSummary(),
+    recentHistory:recentHistory(21),recovery:recoverySummary(),cardio:cardioSummary(),effortNote:"recovery.workouts carry Apple Watch HR effort (avg/max % of age-estimated HRmax). Use as session strain/density signal only: strength HR lags and understates muscular effort, so compare like-for-like sessions and never override logged weights/reps; flag if high HR + poor sleep suggests holding load.",
     note:"Weighted score is estimated lbs for 3 sets of 10. Index 100 = early baseline. BW = bodyweight reps."};
 }
 function reviewPrompt(){
