@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v8.1">
+<html lang="en" data-version="design-v8.2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -1917,7 +1917,7 @@ $("#aiButton").onclick=async()=>{
     await saveGymData(`AI gym review ${entry.date}`);
     renderStoredAi();renderRecommendation();bindRecommendationButton();
     toast(`AI review saved · cost about $${usage.costUsd.toFixed(5)}`);
-  }catch(err){$("#aiOutput").innerHTML=`<div class="notice">AI review failed: ${esc(err.message)}</div>`;renderStoredAi()}
+  }catch(err){renderStoredAi();$("#aiOutput").insertAdjacentHTML("afterbegin",`<div class="notice" style="margin-bottom:12px"><b>New review failed — showing your previous review below.</b><br>${esc(err.message)}</div>`);toast("AI review failed: "+err.message,true)}
   finally{btn.disabled=false;btn.textContent="Review with Claude"}
 };
 function smartWorkout(){
