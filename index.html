@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v8">
+<html lang="en" data-version="design-v8.1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -458,7 +458,7 @@ section,.card{scroll-margin-top:18px}
 .pctPill{display:inline-block;min-width:44px;text-align:center;padding:4px 8px;border-radius:99px;font-weight:850;background:var(--card2);border:1px solid var(--line)}
 @media(max-width:640px){.contribTable{font-size:13px}.contribTable th,.contribTable td{padding:9px 6px}}
 
-/* ===== Design v8 — editorial, one hero, progressive disclosure =====
+/* ===== Design v8.1 — editorial, one hero, progressive disclosure =====
    Apple HIG: clarity, deference, depth only on the functional layer.
    Motion: transform/opacity, 180–260ms, one ease. Colour: one accent. */
 :root{--bg:#f5f6f4;--bg2:#eceeea;--card:#ffffff;--card2:#f4f6f2;--line:rgba(16,24,16,.09);
@@ -724,7 +724,7 @@ footer{color:var(--faint);font-size:12.5px;text-align:center;margin:28px 0 0}
     </div>
   </section>
 
-  <footer>Design v8 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v8.1 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -1683,7 +1683,7 @@ Rules:
 - recommendedWorkout must be the same session as the first training day of plan7Day (same exercises and weights), so the plan and the next-workout card never disagree.
 - Exactly 7 entries in plan7Day, with ${gymData.profile.daysPerWeek||4} training days and rest/active-recovery days between them.
 - Each training day: maximum 8 exercises, 3 sets each, about 10 reps, fits ${gymData.profile.sessionMinutes||60} minutes.
-- Include a realistic weightLbs for every weighted exercise, based on my current 3x10-equivalent values: progress about 2.5% where I am progressing, repeat where stale, reduce slightly where declining. Use 0 only for bodyweight work.
+- Include a realistic weightLbs for every weighted exercise, based on my current 3x10-equivalent values: progress about 2.5% where I am progressing, repeat where stale, reduce slightly where declining. Use 0 only for bodyweight work. Round prescribed weights to real gym increments: machine/cable/barbell/plate weights to the nearest 5 lbs; dumbbell weights (per hand) to the nearest 2.5 kg equivalent (multiples of about 5.5 lbs).
 - Prefer exercises already in my history; introduce at most one new exercise per day and say why.
 - In categoryNotes, cover every category supplied, use the supplied percentile, and explain balance/imbalance between categories.
 - Keep the whole reply compact.
@@ -1767,6 +1767,9 @@ function parseJsonReply(text){
   }
   throw new Error("Claude did not return readable JSON. Tap again, use Smart pick, or use Copy prompt in free Claude chat.");
 }
+function roundPrescribed(name,lbs){lbs=+lbs||0;if(!lbs)return 0;
+  if(/dumbbell/i.test(name))return Math.round(lbs/5.51156)*5.51156; // nearest 2.5 kg dumbbell, in lbs/hand
+  return Math.round(lbs/5)*5;} // plates/stack in 5 lb steps
 function normaliseWorkout(rec){
   if(!rec||!Array.isArray(rec.exercises)||!rec.exercises.length)throw new Error("Claude returned a workout with no exercises. Tap again or use Smart pick.");
   return {title:String(rec.title||"Next session"),focus:String(rec.focus||""),
@@ -1774,7 +1777,7 @@ function normaliseWorkout(rec){
     rationale:String(rec.rationale||""),
     exercises:rec.exercises.slice(0,8).map(e=>({name:String(e.name||"Exercise"),category:String(e.category||"other").toLowerCase(),
       sets:clamp(Math.round(+e.sets||3),1,6),reps:clamp(Math.round(+e.reps||10),1,50),
-      weightLbs:Math.max(0,+e.weightLbs||0),note:String(e.note||"")}))};
+      weightLbs:roundPrescribed(e.name,Math.max(0,+e.weightLbs||0)),note:String(e.note||"")}))};
 }
 function normaliseReview(review){
   if(!review||typeof review!=="object")throw new Error("Claude returned an unreadable review. Tap again.");
@@ -1786,14 +1789,14 @@ function normaliseReview(review){
     day:String(d.day||""),focus:String(d.focus||""),
     exercises:Array.isArray(d.exercises)?d.exercises.slice(0,8).map(e=>({name:String(e.name||"Exercise"),
       category:String(e.category||"other").toLowerCase(),sets:clamp(Math.round(+e.sets||3),1,6),
-      reps:clamp(Math.round(+e.reps||10),1,50),weightLbs:Math.max(0,+e.weightLbs||0),note:String(e.note||"")})):[]
+      reps:clamp(Math.round(+e.reps||10),1,50),weightLbs:roundPrescribed(e.name,Math.max(0,+e.weightLbs||0)),note:String(e.note||"")})):[]
   })):[];
   if(review.recommendedWorkout){try{review.recommendedWorkout=normaliseWorkout(review.recommendedWorkout)}catch{review.recommendedWorkout=null}}
   return review;
 }
 function exerciseRows(list){
   return (list||[]).map(e=>`<div class="planEx"><b>${esc(e.name)}<div class="small muted" style="font-weight:500">${esc(e.category||"")}${e.note?` · ${esc(e.note)}`:""}</div></b>
-    <span>${e.sets||3} × ${e.reps||10}<br><b style="color:var(--text)">${+e.weightLbs?fmt(+e.weightLbs,1)+" lbs":"BW"}</b></span></div>`).join("");
+    <span>${e.sets||3} × ${e.reps||10}<br><b style="color:var(--text)">${+e.weightLbs?(/dumbbell/i.test(e.name)?fmt(+e.weightLbs/2.20462,1)+" kg/hand":fmt(+e.weightLbs,0)+" lbs"):"BW"}</b></span></div>`).join("");
 }
 function renderPlan(plan){
   if(!plan?.length)return "";
@@ -1934,7 +1937,7 @@ function smartWorkout(){
     focus:cats.slice(0,3).join(" + "),estimatedMinutes:55,
     rationale:"Chosen locally from freshness, lagging percentiles, recent trend and training history. No AI cost.",
     exercises:picked.map(({ex,c})=>({name:ex.name,category:ex.category,sets:3,reps:10,
-      weightLbs:ex.unit.startsWith("lbs")?Math.round(c.cur*(c.change>3?1.025:c.change<-3?.97:1)/2.5)*2.5:0,
+      weightLbs:ex.unit.startsWith("lbs")?roundPrescribed(ex.name,c.cur*(c.change>3?1.025:c.change<-3?.97:1)):0,
       note:`${c.age}d since last · recent ${pct(c.change)}`}))};
 }
 $("#smartWorkout").onclick=async()=>{
