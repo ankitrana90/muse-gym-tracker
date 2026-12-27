@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v14">
+<html lang="en" data-version="design-v15">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -639,6 +639,25 @@ label{font-size:14px}
 .tab svg{width:25px;height:25px}
 table{font-size:15px}
 footer{font-size:13px}
+
+/* Design v15 — Bevel/Motra structure: gray canvas, white tiles, no nesting */
+body{background:#f2f3f7!important}
+.card{background:#fff!important}
+#summaryCard{background:transparent!important;box-shadow:none!important;padding:4px 2px!important}
+.ringBox,.statStrip .stat{background:#fff!important;border:0!important;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.ringBox{padding:20px 4px 18px!important;border-radius:24px!important}
+.statStrip .stat{border-radius:24px!important;padding:18px!important}
+.fold{background:#fff!important;border:0!important;border-radius:24px!important;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+#tab-history .card{padding:24px 20px!important}
+.calMonth h3{font-size:24px!important;font-weight:750;letter-spacing:-.02em;margin:26px 0 14px}
+.calDow{font-size:13px!important;font-weight:600;color:#8e8e93;text-transform:uppercase}
+.calGrid{gap:16px 4px}
+.calDay{width:50px;height:50px;font-size:17px;font-weight:600;color:#111}
+.calDay.workout span{display:none}
+.calDay .dIcon{width:26px;height:26px;stroke-width:2.4}
+.calScroll{max-height:none;overflow:visible}
+.exRow,.histEx{background:#f7f7fa!important;border:0!important;border-radius:20px!important}
+.chip{background:#fff}
 </style>
 </head>
 <body>
@@ -846,7 +865,7 @@ footer{font-size:13px}
     </div>
   </section>
 
-  <footer>Design v14 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v15 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
