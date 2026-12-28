@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v18.4">
+<html lang="en" data-version="design-v19">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -721,6 +721,13 @@ footer{padding:12px 16px}
 .monthBars{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}
 .monthBars::-webkit-scrollbar{display:none}
 .mb{flex:0 0 34px}
+
+.libRow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;
+  background:#f7f7fa;border:0;border-radius:18px;padding:14px 16px;margin-bottom:8px;font-size:16px;color:var(--text)}
+.f3d{position:fixed;inset:0;z-index:90;background:#fff;display:flex;flex-direction:column}
+.f3d.hidden{display:none}
+.f3dHead{display:flex;justify-content:space-between;align-items:center;padding:16px}
+#f3dCanvas{flex:1;width:100%;min-height:0;touch-action:none}
 </style>
 </head>
 <body>
@@ -863,6 +870,13 @@ footer{padding:12px 16px}
     </div>
 
     <div class="card">
+      <h2>Exercise library · 3D form</h2>
+      <p class="sub">680 exercises in 3D (TalktoFit, MIT). Search, tap one, turn the body, compare correct vs common-mistake form.</p>
+      <input id="libSearch" type="search" placeholder="Search exercises — e.g. lat pulldown, hammer curl">
+      <div id="libList" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
       <h2>Add exercises</h2>
       <div class="chips">
         <button class="chip active" id="modeDescribe" type="button">Describe it</button>
@@ -931,7 +945,7 @@ footer{padding:12px 16px}
     </div>
   </section>
 
-  <footer>Design v18.4 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v19 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -2320,5 +2334,56 @@ tryAutoUnlock();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 initLock();
 </script>
-</body>
+<div id="form3dModal" class="f3d hidden" role="dialog" aria-label="3D exercise form">
+  <div class="f3dHead"><div><h3 id="f3dName"></h3><div class="small muted" id="f3dMuscles"></div></div>
+  <button class="monthNav" id="f3dClose" aria-label="Close">×</button></div>
+  <canvas id="f3dCanvas"></canvas>
+  <div class="row" id="f3dForms" style="padding:12px 16px"></div>
+  <p class="small muted" style="padding:0 16px 16px;margin:0">Drag to turn · pinch/scroll to zoom · 3D by TalktoFit (MIT), movements calculated from key poses, not medical advice.</p>
+</div>
+<script>
+/* ---- TalktoFit 3D exercise library (MIT) ---- */
+const TTF="https://cihataykas.github.io/talktofit-3d-exercises";
+let libCatalog=null,form3dPlayer=null,form3dCurrent=null;
+async function loadCatalog(){if(libCatalog)return libCatalog;
+  const r=await fetch(TTF+"/catalog.json");if(!r.ok)throw new Error("catalog "+r.status);
+  libCatalog=await r.json();return libCatalog}
+function renderLib(q=""){const el=$("#libList");if(!el)return;
+  if(!libCatalog){el.innerHTML=`<p class="muted">Loading library…</p>`;return}
+  const s=q.trim().toLowerCase();
+  const hits=libCatalog.filter(e=>!s||e.name.toLowerCase().includes(s)||e.muscles.some(m=>m.name.toLowerCase().includes(s))).slice(0,40);
+  el.innerHTML=hits.length?hits.map(e=>`<button type="button" class="libRow" data-lib="${esc(e.id)}">
+    <span><b>${esc(e.name)}</b><span class="small muted" style="display:block">${e.muscles.slice(0,3).map(m=>esc(m.name)).join(" · ")}</span></span>
+    <span class="pill">▶ 3D</span></button>`).join("")
+    :`<p class="muted">No exercises match “${esc(q)}”.</p>`;
+  el.querySelectorAll("[data-lib]").forEach(b=>b.onclick=()=>openForm3d(b.dataset.lib));}
+async function openForm3d(id){const cat=await loadCatalog().catch(()=>null);
+  const ex=cat?.find(e=>e.id===id);if(!ex){toast("3D library unavailable right now",true);return}
+  form3dCurrent=ex;$("#f3dName").textContent=ex.name;
+  $("#f3dMuscles").textContent=ex.muscles.map(m=>m.name).join(" · ");
+  $("#form3dModal").classList.remove("hidden");
+  const forms=$("#f3dForms");
+  forms.innerHTML=`<button class="chip active" data-form="good" type="button">Correct form</button>`+
+    (ex.mistakes||[]).map((m,i)=>`<button class="chip" data-form="${i}" type="button">✗ ${esc(m.label)}</button>`).join("");
+  try{
+    if(!window.ExercisePlayer)await new Promise((res,rej)=>{const s=document.createElement("script");
+      s.src="form3d.js";s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+    if(!form3dPlayer)form3dPlayer=new window.ExercisePlayer($("#f3dCanvas"),{data:TTF});
+    await form3dPlayer.load(ex.id,"male",ex.muscles.map(m=>m.share));
+    forms.querySelectorAll("[data-form]").forEach(b=>b.onclick=()=>{
+      forms.querySelectorAll(".chip").forEach(c=>c.classList.toggle("active",c===b));
+      if(b.dataset.form==="good")form3dPlayer.compare(null);
+      else{const m=ex.mistakes[+b.dataset.form];form3dPlayer.compare({id:m.id,region:m.region})}});
+  }catch(e){toast("3D player failed to load: "+e.message,true)}}
+$("#f3dClose").onclick=()=>{$("#form3dModal").classList.add("hidden");try{form3dPlayer?.compare(null)}catch{}};
+(()=>{const inp=$("#libSearch");if(!inp)return;let started=false;
+  const start=()=>{if(started)return;started=true;loadCatalog().then(()=>renderLib(inp.value)).catch(()=>{$("#libList").innerHTML=`<p class="muted">Library could not load — check connection.</p>`})};
+  inp.addEventListener("focus",start);inp.addEventListener("input",()=>{start();renderLib(inp.value)});})();
+function match3d(name){if(!libCatalog)return null;
+  const norm=s=>s.toLowerCase().replace(/[^a-z ]/g," ").split(/\s+/).filter(w=>w.length>2);
+  const mine=new Set(norm(name));let best=null,score=0;
+  for(const e of libCatalog){const theirs=norm(e.name);const hit=theirs.filter(w=>mine.has(w)).length;
+    const sc=hit/Math.max(theirs.length,1);if(sc>score){score=sc;best=e}}
+  return score>=0.6?best:null}
+</script></body>
 </html>
