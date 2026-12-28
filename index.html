@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v18.2">
+<html lang="en" data-version="design-v18.3">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -929,7 +929,7 @@ footer{padding:12px 16px}
     </div>
   </section>
 
-  <footer>Design v18.2 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v18.3 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -1953,10 +1953,60 @@ function workoutPayload(){
     recentHistory:recentHistory(14),recovery:recoverySummary(),cardio:cardioSummary()};
 }
 function workoutPrompt(){
-  return `You are an expert strength coach. Recommend my next workout from the data below. I can train ${gymData.profile.daysPerWeek||4} days/week, ${gymData.profile.sessionMinutes||60} minutes/session, about 8 exercises x 3 sets x 10 reps. Avoid repeating muscles trained in the last 48 hours unless clearly recovered, prioritise lagging/stale categories, and include realistic weights based on my current 3x10-equivalent values (+2.5% if progressing, repeat if stale, slightly less if declining; 0 only for bodyweight). Keep rationale under 60 words and each note under 8 words.
+  const mins=gymData.profile.sessionMinutes||45,days=gymData.profile.daysPerWeek||4;
+  return `You are an expert strength coach. Plan my next session to build strength and consistency with balanced, all-round development.
 
-Return ONLY valid JSON (no markdown fences, no commentary):
-{"title":"Next session","focus":"...","estimatedMinutes":55,"rationale":"...","exercises":[{"name":"...","category":"chest","sets":3,"reps":10,"weightLbs":0,"note":"..."}]}
+PRIORITY WHEN RULES CONFLICT
+1. Pain or injury  2. Recovery  3. Time limit  4. Weekly muscle balance  5. Exercise preference
+
+INPUTS (in MY DATA below)
+Profile, category percentiles, per-exercise current 3x10-equivalent with 8-week change % and days since last, last 14 days of history (sets/reps/weight), Apple Health recovery (sleep, resting HR, HRV, recent workout HR effort), cardio history. Soreness, pain and reps-in-reserve are NOT tracked: assume none/normal unless recovery data says otherwise, and state that assumption in the rationale. Heart rate is a session-strain signal only; never let it override logged weights/reps.
+
+DAY TYPE (decide first)
+- I train up to ${days} strength days/week, no fixed weekdays; cardio is incline walking on off days. Decide from freshness and recovery whether today is strength, cardio or rest.
+- Cardio day: cardio only, "exercises": [], no strength or abs work. Warm-up and cool-down inside ${mins} minutes. Type/speed/incline/minutes from recent cardio (typically 10% incline, ~5.2 km/h, 30-42 min) and recovery. Strength/load rules do not apply.
+- Strength day: "cardio": null. A short easy warm-up is allowed.
+- If recovery says I am not fit to train, return a rest day: "exercises": [], "cardio": null.
+
+DEFINITIONS
+- Lagging: low strength percentile. Undertrained: below weekly sets target.
+- Weekly target: 8-12 sets per major muscle.
+- Progressing: 8-week change above +2%. Flat: -2% to +2%. Declining: below -2%. Stale: not done in 21+ days.
+- Clearly recovered: no soreness/pain assumed, sleep and resting HR normal for me.
+
+RECOVERY
+- Avoid direct work on muscles trained in the last 48 hours unless clearly recovered. Consider indirect work too.
+- Never train through pain. If little is recovered, give a shorter, lighter session or a rest day.
+
+EXERCISES
+- Prioritise lagging and undertrained muscles, not lagging exercises.
+- Pick the most effective, safe exercise for each muscle. Prefer exercises from my history (exact names). Add a new one only to fill a clear gap or replace an unsuitable one, and say why in its note.
+- No fixed split: balance the week by freshness, lagging percentiles and weekly sets.
+- Equipment: commercial gym machines, cables, dumbbells, barbells. Nothing is off-limits unless history suggests avoidance.
+
+LOAD (first matching rule, from current 3x10-equivalent)
+- New exercise: conservative trial weight, note "trial".
+- Declining: about 5% less. Stale or flat: repeat, or lighter if effort/recovery suggests.
+- Progressing: about +2.5%, only if recent reps support it.
+- weightLbs is in my logged units: dumbbell = per hand (except Goblet Squat and Overhead Tricep Extension, single dumbbell total); machine/cable = indicated stack/plate weight, no pulley correction; Plate-Loaded Incline Fly = total both plates. Barbell: use the logged weight as-is, do not add bar weight. Assisted pull-up: higher index = less assistance. 0 only for bodyweight.
+- No deload date is recorded; suggest one in the rationale only if performance and recovery both decline.
+
+ROUNDING (never round up past the intended increase; keep or round down, adjust reps)
+- Dumbbells are kg, 2.5 kg steps per hand: report weightLbs = kg x 2.205 to one decimal (e.g. 10 kg/hand = 22.1).
+- Plates/stack/barbell: 5 lb steps.
+
+SESSION (strength days)
+- 6-8 exercises, usually 3 sets of 10, compounds first.
+- ${mins} minutes total including warm-up and rest; set restSeconds realistically (60-120). Cut exercises before cutting necessary rest.
+- warmupSets 1-2 for the first compound lifts, else 0.
+- Planks/timed work: durationSeconds with reps 0.
+
+MISSING DATA
+Choose conservatively and state the assumption. Do not invent history or unit meanings.
+
+OUTPUT
+Return only valid JSON. Rationale under 60 words, notes under 8 words.
+{"title":"","focus":"","estimatedMinutes":0,"rationale":"","exercises":[{"name":"","category":"","warmupSets":0,"sets":0,"reps":0,"durationSeconds":0,"weightLbs":0,"restSeconds":0,"note":""}],"cardio":{"type":"","minutes":0,"speedKmh":0,"inclinePct":0}}
 
 MY DATA:
 ${JSON.stringify(workoutPayload())}`;
@@ -1969,13 +2019,16 @@ async function copyText(text,label){
 $("#copyPrompt").onclick=()=>copyText(reviewPrompt(),"AI review prompt");
 $("#copyWorkoutPrompt").onclick=()=>copyText(workoutPrompt(),"Workout prompt");
 const EXERCISE_SCHEMA={type:"object",additionalProperties:false,
-  properties:{name:{type:"string"},category:{type:"string"},sets:{type:"integer"},reps:{type:"integer"},
-    weightLbs:{type:"number"},note:{type:"string"}},
-  required:["name","category","sets","reps","weightLbs","note"]};
+  properties:{name:{type:"string"},category:{type:"string"},warmupSets:{type:"integer"},sets:{type:"integer"},reps:{type:"integer"},
+    durationSeconds:{type:"integer"},weightLbs:{type:"number"},restSeconds:{type:"integer"},note:{type:"string"}},
+  required:["name","category","warmupSets","sets","reps","durationSeconds","weightLbs","restSeconds","note"]};
 const WORKOUT_SCHEMA={type:"object",additionalProperties:false,
   properties:{title:{type:"string"},focus:{type:"string"},estimatedMinutes:{type:"integer"},
-    rationale:{type:"string"},exercises:{type:"array",items:EXERCISE_SCHEMA}},
-  required:["title","focus","estimatedMinutes","rationale","exercises"]};
+    rationale:{type:"string"},exercises:{type:"array",items:EXERCISE_SCHEMA},
+    cardio:{type:["object","null"],additionalProperties:false,
+      properties:{type:{type:"string"},minutes:{type:"number"},speedKmh:{type:"number"},inclinePct:{type:"number"}},
+      required:["type","minutes","speedKmh","inclinePct"]}},
+  required:["title","focus","estimatedMinutes","rationale","exercises","cardio"]};
 const REVIEW_SCHEMA={type:"object",additionalProperties:false,
   properties:{verdict:{type:"string"},
     progressing:{type:"array",items:{type:"string"}},lagging:{type:"array",items:{type:"string"}},
@@ -2024,13 +2077,19 @@ function roundPrescribed(name,lbs){lbs=+lbs||0;if(!lbs)return 0;
   if(/dumbbell/i.test(name))return Math.round(lbs/5.51156)*5.51156; // nearest 2.5 kg dumbbell, in lbs/hand
   return Math.round(lbs/5)*5;} // plates/stack in 5 lb steps
 function normaliseWorkout(rec){
-  if(!rec||!Array.isArray(rec.exercises)||!rec.exercises.length)throw new Error("Claude returned a workout with no exercises. Tap again or use Smart pick.");
+  if(!rec||!Array.isArray(rec.exercises))throw new Error("Claude returned an unreadable workout. Tap again or use Smart pick.");
+  if(!rec.exercises.length&&!rec.cardio&&!/rest/i.test((rec.title||"")+(rec.focus||"")))throw new Error("Claude returned a workout with no exercises. Tap again or use Smart pick.");
   return {title:String(rec.title||"Next session"),focus:String(rec.focus||""),
     estimatedMinutes:clamp(Math.round(+rec.estimatedMinutes||55),20,120),
     rationale:String(rec.rationale||""),
     exercises:rec.exercises.slice(0,8).map(e=>({name:String(e.name||"Exercise"),category:String(e.category||"other").toLowerCase(),
-      sets:clamp(Math.round(+e.sets||3),1,6),reps:clamp(Math.round(+e.reps||10),1,50),
-      weightLbs:roundPrescribed(e.name,Math.max(0,+e.weightLbs||0)),note:String(e.note||"")}))};
+      warmupSets:clamp(Math.round(+e.warmupSets||0),0,3),
+      sets:clamp(Math.round(+e.sets||3),1,6),reps:clamp(Math.round(+e.reps||0),0,50),
+      durationSeconds:clamp(Math.round(+e.durationSeconds||0),0,600),
+      restSeconds:clamp(Math.round(+e.restSeconds||90),0,300),
+      weightLbs:roundPrescribed(e.name,Math.max(0,+e.weightLbs||0)),note:String(e.note||"")})),
+    cardio:rec.cardio?{type:String(rec.cardio.type||"Incline walk"),minutes:clamp(+rec.cardio.minutes||30,5,120),
+      speedKmh:clamp(+rec.cardio.speedKmh||5.2,0,20),inclinePct:clamp(+rec.cardio.inclinePct||0,0,30)}:null};
 }
 function normaliseReview(review){
   if(!review||typeof review!=="object")throw new Error("Claude returned an unreadable review. Tap again.");
@@ -2049,7 +2108,7 @@ function normaliseReview(review){
 }
 function exerciseRows(list){
   return (list||[]).map(e=>`<div class="planEx"><b>${esc(e.name)}<div class="small muted" style="font-weight:500">${esc(e.category||"")}${e.note?` · ${esc(e.note)}`:""}</div></b>
-    <span>${e.sets||3} × ${e.reps||10}<br><b style="color:var(--text)">${+e.weightLbs?(/dumbbell/i.test(e.name)?fmt(+e.weightLbs/2.20462,1)+" kg/hand":fmt(+e.weightLbs,0)+" lbs"):"BW"}</b></span></div>`).join("");
+    <span>${e.warmupSets?`+${e.warmupSets} warm-up · `:""}${e.sets||3} × ${e.durationSeconds?e.durationSeconds+"s":e.reps||10}${e.restSeconds?` · rest ${e.restSeconds}s`:""}<br><b style="color:var(--text)">${+e.weightLbs?(/dumbbell/i.test(e.name)?fmt(+e.weightLbs/2.20462,1)+" kg/hand":fmt(+e.weightLbs,0)+" lbs"):"BW"}</b></span></div>`).join("");
 }
 function renderPlan(plan){
   if(!plan?.length)return "";
@@ -2062,7 +2121,10 @@ function renderWorkoutCard(rec,sourceLabel){
   return `<div class="planDay"><div class="row spread"><div><div class="eyebrow">${esc(sourceLabel||rec.source||"Recommended")}${rec.date?` · ${esc(rec.date)}`:""}</div>
     <h3>${esc(rec.title||"Next session")} — ${esc(rec.focus||"")}</h3></div>
     <span class="pill">${rec.estimatedMinutes||55} min · ${(rec.exercises||[]).length} exercises</span></div>
-    ${rec.rationale?`<p class="sub">${esc(rec.rationale)}</p>`:""}${exerciseRows(rec.exercises)}
+    ${rec.rationale?`<p class="sub">${esc(rec.rationale)}</p>`:""}
+    ${rec.cardio?`<p class="sub"><b>${esc(rec.cardio.type)}</b> · ${rec.cardio.minutes} min · ${rec.cardio.speedKmh} km/h · ${rec.cardio.inclinePct}% incline</p>`:""}
+    ${!rec.exercises?.length&&!rec.cardio?`<p class="sub">Rest day — walk, mobility, sleep.</p>`:""}
+    ${exerciseRows(rec.exercises)}
     <div class="row" style="margin-top:12px"><button class="btn addRecommendation" type="button">Add this workout to the selected day</button></div></div>`;
 }
 function bindRecommendationButton(){
