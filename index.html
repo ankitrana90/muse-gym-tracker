@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v19.2">
+<html lang="en" data-version="design-v19.3">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -729,6 +729,13 @@ footer{padding:12px 16px}
 .f3dHead{display:flex;justify-content:space-between;align-items:center;padding:16px}
 #f3dCanvas{flex:1;width:100%;min-height:0;touch-action:none}
 .tabs .tab{min-height:72px;font-size:14px}.tabs .tab svg{width:30px;height:30px}
+
+.f3d{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100dvh}
+.f3dHead{padding-top:calc(12px + env(safe-area-inset-top));background:#fff;z-index:2}
+.f3dHead .monthNav{width:52px;height:52px;font-size:30px;flex:none}
+#f3dCanvas{height:100%;max-height:100%}
+#f3dForms{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#f3dForms .chip{flex:none}
 </style>
 </head>
 <body>
@@ -950,7 +957,7 @@ footer{padding:12px 16px}
     </div>
   </section>
 
-  <footer>Design v19.2 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v19.3 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
