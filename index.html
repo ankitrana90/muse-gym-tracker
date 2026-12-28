@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v18.3">
+<html lang="en" data-version="design-v18.4">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -857,6 +857,8 @@ footer{padding:12px 16px}
           <button class="btn" id="aiWorkout" type="button">AI recommend</button>
         </div>
       </div>
+      <label for="feelNote" style="margin-top:16px">How do you feel today? <span class="muted" style="font-weight:500">Soreness, pain, energy, time available — the AI coach reads this first.</span></label>
+      <textarea id="feelNote" rows="2" placeholder="e.g. Legs sore from yesterday, right shoulder pinches overhead, slept badly, only 35 minutes"></textarea>
       <div id="recommendationOutput" style="margin-top:14px"></div>
     </div>
 
@@ -929,7 +931,7 @@ footer{padding:12px 16px}
     </div>
   </section>
 
-  <footer>Design v18.3 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v18.4 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -1950,7 +1952,8 @@ function workoutPayload(){
     categories:p.categories.map(c=>({category:c.category,percentile:c.percentile,level:c.level})),
     exercises:p.exercises.map(e=>({exercise:e.exercise,muscle:e.muscle,current3x10Eq:e.current3x10Eq,unit:e.unit,
       change8wPct:e.change8wPct,daysSinceLast:e.daysSinceLast})),
-    recentHistory:recentHistory(14),recovery:recoverySummary(),cardio:cardioSummary()};
+    recentHistory:recentHistory(14),recovery:recoverySummary(),cardio:cardioSummary(),
+    userNoteToday:(document.querySelector("#feelNote")?.value||"").trim()||null};
 }
 function workoutPrompt(){
   const mins=gymData.profile.sessionMinutes||45,days=gymData.profile.daysPerWeek||4;
@@ -1960,7 +1963,7 @@ PRIORITY WHEN RULES CONFLICT
 1. Pain or injury  2. Recovery  3. Time limit  4. Weekly muscle balance  5. Exercise preference
 
 INPUTS (in MY DATA below)
-Profile, category percentiles, per-exercise current 3x10-equivalent with 8-week change % and days since last, last 14 days of history (sets/reps/weight), Apple Health recovery (sleep, resting HR, HRV, recent workout HR effort), cardio history. Soreness, pain and reps-in-reserve are NOT tracked: assume none/normal unless recovery data says otherwise, and state that assumption in the rationale. Heart rate is a session-strain signal only; never let it override logged weights/reps.
+Profile, category percentiles, per-exercise current 3x10-equivalent with 8-week change % and days since last, last 14 days of history (sets/reps/weight), Apple Health recovery (sleep, resting HR, HRV, recent workout HR effort), cardio history. userNoteToday is how I feel right now (soreness, pain, energy, time) and overrides every assumption below; if it is null, assume no soreness/pain and normal energy, and state that assumption. Reps-in-reserve are not tracked. Heart rate is a session-strain signal only; never let it override logged weights/reps.
 
 DAY TYPE (decide first)
 - I train up to ${days} strength days/week, no fixed weekdays; cardio is incline walking on off days. Decide from freshness and recovery whether today is strength, cardio or rest.
@@ -2018,6 +2021,11 @@ async function copyText(text,label){
 }
 $("#copyPrompt").onclick=()=>copyText(reviewPrompt(),"AI review prompt");
 $("#copyWorkoutPrompt").onclick=()=>copyText(workoutPrompt(),"Workout prompt");
+(()=>{const el=$("#feelNote");if(!el)return;
+  try{const saved=JSON.parse(localStorage.getItem("gym-feel-note")||"null");
+    if(saved&&saved.date===isoDate(new Date()))el.value=saved.text||""}catch{}
+  el.addEventListener("input",()=>{try{localStorage.setItem("gym-feel-note",
+    JSON.stringify({date:isoDate(new Date()),text:el.value}))}catch{}});})();
 const EXERCISE_SCHEMA={type:"object",additionalProperties:false,
   properties:{name:{type:"string"},category:{type:"string"},warmupSets:{type:"integer"},sets:{type:"integer"},reps:{type:"integer"},
     durationSeconds:{type:"integer"},weightLbs:{type:"number"},restSeconds:{type:"integer"},note:{type:"string"}},
