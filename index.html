@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v19.1">
+<html lang="en" data-version="design-v19.2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -950,7 +950,7 @@ footer{padding:12px 16px}
     </div>
   </section>
 
-  <footer>Design v19.1 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v19.2 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -2325,7 +2325,7 @@ $("#testGithub").onclick=async()=>{
 };
 function switchTab(name){
   $$(".tab").forEach(t=>{const on=t.dataset.tab===name;t.classList.toggle("active",on);t.setAttribute("aria-selected",on)});
-  for(const n of["progress","log","history","setup"])$("#tab-"+n).classList.toggle("hidden",n!==name);
+  for(const n of["progress","log","history","form","setup"])$("#tab-"+n).classList.toggle("hidden",n!==name);
   window.scrollTo({top:0,behavior:"smooth"});
 }
 $$(".tab").forEach(t=>t.onclick=()=>switchTab(t.dataset.tab));
