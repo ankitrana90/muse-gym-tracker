@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v19.3">
+<html lang="en" data-version="design-v19.4">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -736,6 +736,20 @@ footer{padding:12px 16px}
 #f3dCanvas{height:100%;max-height:100%}
 #f3dForms{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
 #f3dForms .chip{flex:none}
+
+/* safe areas + larger type */
+body{padding-top:max(54px,env(safe-area-inset-top));padding-bottom:calc(110px + max(24px,env(safe-area-inset-bottom)))}
+.tabs{padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.f3dHead{padding-top:max(58px,calc(12px + env(safe-area-inset-top)))}
+.f3d>p{padding-bottom:max(30px,calc(14px + env(safe-area-inset-bottom)))!important}
+body{font-size:18px;line-height:1.5}
+h2{font-size:25px}h3{font-size:20px}
+.sub,.small{font-size:15.5px}
+.chip{font-size:17px;min-height:50px;padding:10px 18px}
+.btn{font-size:18px;min-height:56px}
+input,select,textarea{font-size:18px}
+.libRow{font-size:18px;padding:16px}
+.eyebrow{font-size:13px}
 </style>
 </head>
 <body>
@@ -957,7 +971,7 @@ footer{padding:12px 16px}
     </div>
   </section>
 
-  <footer>Design v19.3 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v19.4 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
