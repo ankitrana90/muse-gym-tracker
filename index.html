@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v20">
+<html lang="en" data-version="design-v20.1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -943,7 +943,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
 
   <section class="tabPage hidden" id="tab-form">
     <div class="card">
-      <h2>Exercise library · 3D form</h2><p class="small muted">Design v20</p>
+      <h2>Exercise library · 3D form</h2><p class="small muted">Design v20.1</p>
       <p class="sub">680 exercises in 3D (TalktoFit, MIT), grouped by main muscle. Search, tap one, turn the body, compare correct vs common-mistake form.</p>
       <input id="libSearch" type="search" placeholder="Search — try lat pull, hammer, glute">
       <div class="chips" id="libChips" style="margin-top:14px"></div>
@@ -994,7 +994,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
     </div>
   </section>
 
-  <footer>Design v20 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v20.1 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -1989,17 +1989,20 @@ function cardioSummary(){
 }
 function aiPayload(){
   const pcts=categoryPercentiles();
-  return {asOf:isoDate(maxDate()),profile:gymData.profile,constraints:{daysPerWeek:gymData.profile.daysPerWeek||4,
+  return {today:isoDate(new Date()),lastWorkoutDate:isoDate(maxDate()),
+    daysSinceLastWorkout:Math.round((parseISO(isoDate(new Date()))-maxDate())/DAY),
+    dateNote:"TODAY is the session date. All daysAgo/daysSinceLast values are counted back from TODAY, not from the last workout. Never say a muscle was trained today unless its date equals today.",
+    profile:gymData.profile,constraints:{daysPerWeek:gymData.profile.daysPerWeek||4,
       sessionMinutes:gymData.profile.sessionMinutes||60,exercisesPerSession:8,setsPerExercise:3,repsPerSet:10},
     stats:snapshotStats(),
     percentileMethod:"All exercises in each category contribute; recency-weighted (60-day half-life), age/bodyweight adjusted estimate vs regular lifters.",
     weightConvention:"Dumbbell exercises are logged in lbs PER HAND (total load = lbs x2), except Goblet Squat and Overhead Tricep Extension which use a single dumbbell. Machine and cable weights are the indicated stack/plate weight with no pulley-ratio or machine-bar correction; treat them as consistent indicated load. Percentiles already use total load. When prescribing weightLbs for a dumbbell exercise, give the per-hand weight.",
     categories:pcts.map(x=>({category:x.category,percentile:+x.percentile.toFixed(1),level:percentileLevel(x.percentile),
-      contributions:x.parts.map(p=>({exercise:p.exercise,percentile:+p.percentile.toFixed(0),daysAgo:p.ageDays,current3x10Eq:+p.current.toFixed(1),unit:p.unit,...(isPerHand(p.exercise)?{dumbbellPerHand:true,totalLoad3x10Eq:+(p.current*2).toFixed(1)}:{})}))})),
+      contributions:x.parts.map(p=>({exercise:p.exercise,percentile:+p.percentile.toFixed(0),daysAgo:p.ageDays+Math.round((parseISO(isoDate(new Date()))-maxDate())/DAY),current3x10Eq:+p.current.toFixed(1),unit:p.unit,...(isPerHand(p.exercise)?{dumbbellPerHand:true,totalLoad3x10Eq:+(p.current*2).toFixed(1)}:{})}))})),
     exercises:exercises.filter(e=>e.category!=="cardio").map(e=>{const c=exerciseCurrent(e);return{
       exercise:e.name,muscle:e.category,current3x10Eq:+(c?.cur||0).toFixed(1),unit:e.unit,best:+(e.best||0).toFixed(1),
       index:Math.round(c?.index||0),change8wPct:Number.isFinite(c?.change)?+c.change.toFixed(1):null,
-      daysSinceLast:c?.age,sessions:c?.sessions}}),
+      daysSinceLast:c?c.age+Math.round((parseISO(isoDate(new Date()))-maxDate())/DAY):null,sessions:c?.sessions}}),
     recentHistory:recentHistory(21),recovery:recoverySummary(),cardio:cardioSummary(),effortNote:"recovery.workouts carry Apple Watch HR effort (avg/max % of age-estimated HRmax). Use as session strain/density signal only: strength HR lags and understates muscular effort, so compare like-for-like sessions and never override logged weights/reps; flag if high HR + poor sleep suggests holding load.",
     note:"Weighted score is estimated lbs for 3 sets of 10. Index 100 = early baseline. BW = bodyweight reps."};
 }
@@ -2042,6 +2045,7 @@ PRIORITY WHEN RULES CONFLICT
 1. Pain or injury  2. Recovery  3. Time limit  4. Weekly muscle balance  5. Exercise preference
 
 INPUTS (in MY DATA below)
+The session is TODAY (data.today). My last workout was data.lastWorkoutDate, data.daysSinceLastWorkout days ago. Plan for today, not for the last workout day.
 Profile, category percentiles, per-exercise current 3x10-equivalent with 8-week change % and days since last, last 14 days of history (sets/reps/weight), Apple Health recovery (sleep, resting HR, HRV, recent workout HR effort), cardio history. userNoteToday is how I feel right now (soreness, pain, energy, time) and overrides every assumption below; if it is null, assume no soreness/pain and normal energy, and state that assumption. Reps-in-reserve are not tracked. Heart rate is a session-strain signal only; never let it override logged weights/reps.
 
 DAY TYPE (decide first)
