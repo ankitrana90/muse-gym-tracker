@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v19.7">
+<html lang="en" data-version="design-v20">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -750,6 +750,27 @@ h2{font-size:25px}h3{font-size:20px}
 input,select,textarea{font-size:18px}
 .libRow{font-size:18px;padding:16px}
 .eyebrow{font-size:13px}
+
+/* Design v20 — Apple Health reference: soft canvas, white rounded cards, coloured labels, floating glass pill bar */
+body{background:linear-gradient(180deg,#e9eaf4 0%,#f2f2f7 320px,#f2f2f7 100%)!important;padding-left:14px;padding-right:14px}
+.card,.fold{background:#fff!important;border:0!important;border-radius:28px!important;box-shadow:0 1px 3px rgba(30,30,60,.05)!important;padding:22px!important;margin-bottom:16px!important}
+h1{font-size:40px!important;letter-spacing:-.02em}
+h2{font-size:26px!important;letter-spacing:-.015em}
+.foldTitle{font-size:22px!important;font-weight:750}
+.foldTake{font-size:16.5px!important;color:#8a8a93!important}
+.sub{color:#8a8a93!important;font-size:16.5px!important}
+.tabs{left:14px!important;right:14px!important;bottom:max(16px,env(safe-area-inset-bottom))!important;border-radius:999px!important;
+  background:rgba(255,255,255,.72)!important;backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);
+  box-shadow:0 8px 32px rgba(30,30,60,.14),inset 0 1px 0 rgba(255,255,255,.9)!important;padding:6px!important}
+.tabs .tab{border-radius:999px!important}
+.tabs .tab.active{background:rgba(120,120,140,.16)!important;color:#0a84ff!important}
+.chip{border:0!important;background:#fff!important;box-shadow:0 1px 3px rgba(30,30,60,.07)}
+.chip.active{background:#1c1c1e!important;color:#c8f169!important}
+.libRow{background:#f6f6fa!important;border-radius:20px!important}
+.sleepStage{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dotted #d8d8e0;font-size:17px}
+.sleepStage b{font-variant-numeric:tabular-nums}
+.vitalRow{display:flex;justify-content:space-between;text-align:center;margin-top:16px}
+.vitalRow .v{font-size:21px;font-weight:750}.vitalRow .l{color:#8a8a93;font-size:14px}
 </style>
 </head>
 <body>
@@ -922,7 +943,7 @@ input,select,textarea{font-size:18px}
 
   <section class="tabPage hidden" id="tab-form">
     <div class="card">
-      <h2>Exercise library · 3D form</h2><p class="small muted">Design v19.7</p>
+      <h2>Exercise library · 3D form</h2><p class="small muted">Design v20</p>
       <p class="sub">680 exercises in 3D (TalktoFit, MIT), grouped by main muscle. Search, tap one, turn the body, compare correct vs common-mistake form.</p>
       <input id="libSearch" type="search" placeholder="Search — try lat pull, hammer, glute">
       <div class="chips" id="libChips" style="margin-top:14px"></div>
@@ -973,7 +994,7 @@ input,select,textarea{font-size:18px}
     </div>
   </section>
 
-  <footer>Design v19.7 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v20 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -1168,16 +1189,32 @@ function renderRecovery(){
   const readiness=!Number.isFinite(r.lastSleepHrs)?"":r.lastSleepHrs>=7?"Sleep looks solid — green light for a normal session.":
     r.lastSleepHrs>=6?"Slightly short sleep — train, but keep top sets honest.":"Short sleep — consider a lighter session or extra warm-up.";
   const stat=(label,value,note)=>`<div class="stat" style="background:var(--card2);border-color:var(--line)"><div class="label" style="color:var(--muted)">${label}</div><div class="value" style="font-size:23px">${value}</div><div class="note" style="color:var(--muted)">${note}</div></div>`;
-  el.innerHTML=`<div class="card"><div class="row spread"><div><h2>Recovery · Apple Health</h2>
-    <p class="sub" style="margin:0">${esc(readiness)}</p></div>
-    <span class="pill">${r.updatedAt?`Synced ${esc(new Date(r.updatedAt).toLocaleDateString("en-GB",{day:"numeric",month:"short"}))}`:""}</span></div>
-    <div class="statStrip" style="margin-top:14px">
-      ${stat("Last sleep",Number.isFinite(r.lastSleepHrs)?fmt(r.lastSleepHrs,1)+" h":"—",`7-night avg ${fmt(r.sleepAvg7,1)} h${Number.isFinite(r.lastSleepQuality)?` · quality ${fmt(r.lastSleepQuality)}`:""}`)}
-      ${stat("Resting HR",Number.isFinite(r.restingHr)?fmt(r.restingHr)+" bpm":"—","7-day average")}
-      ${stat("HRV",Number.isFinite(r.hrv)?fmt(r.hrv)+" ms":"—","7-day average")}
-      ${stat("Steps",Number.isFinite(r.steps)?fmt(r.steps):"—",`7-day avg · ${fmt(r.activeKcal)} active kcal · ${fmt(r.exerciseMin)} exercise min`)}
+  const last=(healthData?.sleep||[]).at(-1)||{};
+  const hm=s=>{s=+s||0;const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h}h ${m}m`:`${m}m`};
+  const stage=(label,color,sec)=>sec?`<div class="sleepStage"><span style="color:${color};font-weight:650">${label}</span><b>${hm(sec)}</b></div>`:"";
+  el.innerHTML=`<div class="card">
+    <div style="color:#5e5ce6;font-weight:700;font-size:17px">Sleep ›</div>
+    <div class="row spread" style="align-items:flex-start"><div>
+      <h2 style="margin:4px 0">${Number.isFinite(r.lastSleepQuality)?(r.lastSleepQuality>=85?"High Score":r.lastSleepQuality>=70?"Good Score":"Fair Score"):"Last Night"}</h2>
+      <div class="sub">Duration</div><div style="font-size:22px;font-weight:750">${Number.isFinite(r.lastSleepHrs)?hm(r.lastSleepHrs*3600):"—"}</div></div>
+      ${Number.isFinite(r.lastSleepQuality)?`<div style="width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:800;
+        background:conic-gradient(#30c7a8 0 35%,#ff9d7a 35% 50%,#3b6cff 50% ${Math.min(100,r.lastSleepQuality)}%,#e6e9ff ${Math.min(100,r.lastSleepQuality)}% 100%)">
+        <span style="background:#fff;width:68px;height:68px;border-radius:50%;display:grid;place-items:center">${fmt(r.lastSleepQuality)}</span></div>`:""}
     </div>
-    ${r.workouts.length?`<p class="small muted" style="margin:12px 0 0">Recent Apple workouts: ${r.workouts.map(w=>`${esc(w.type)} ${fmt(w.minutes)} min · avg HR ${fmt(w.avgHr)} · ${fmt(w.kcal)} kcal`).join(" &nbsp;·&nbsp; ")}</p>`:""}
+    <div style="margin-top:14px">
+      ${stage("Awake","#ff7a59",last.sleep_awake_duration_sec)}
+      ${stage("REM","#32ade6",last.sleep_rem_duration_sec)}
+      ${stage("Core","#0a84ff",last.sleep_core_duration_sec)}
+      ${stage("Deep","#5e5ce6",last.sleep_deep_duration_sec)}
+    </div>
+    <p style="font-size:17px;margin:16px 0 0">${esc(readiness)} 7-night average ${fmt(r.sleepAvg7,1)} h.</p>
+    <div class="vitalRow">
+      <div><div class="v">${Number.isFinite(r.restingHr)?fmt(r.restingHr):"—"}</div><div class="l">♥ Resting BPM</div></div>
+      <div><div class="v">${Number.isFinite(r.hrv)?fmt(r.hrv):"—"}</div><div class="l">HRV ms</div></div>
+      <div><div class="v">${Number.isFinite(r.steps)?fmt(r.steps):"—"}</div><div class="l">Steps/day</div></div>
+      <div><div class="v">${Number.isFinite(r.activeKcal)?fmt(r.activeKcal):"—"}</div><div class="l">Active kcal</div></div>
+    </div>
+    ${r.workouts.length?`<p class="small muted" style="margin:14px 0 0">Recent Apple workouts: ${r.workouts.map(w=>`${esc(w.type)} ${fmt(w.minutes)} min · avg HR ${fmt(w.avgHr)} · ${fmt(w.kcal)} kcal`).join(" &nbsp;·&nbsp; ")}</p>`:""}
   </div>`;
 }
 
