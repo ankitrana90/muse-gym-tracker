@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v19.6">
+<html lang="en" data-version="design-v19.7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -817,6 +817,8 @@ input,select,textarea{font-size:18px}
     <details class="fold">
       <summary><span class="foldText"><span class="foldTitle">Recovery · today</span><span class="foldTake">Sleep, readiness and Apple Health signals for today’s session.</span></span><span class="foldChev" aria-hidden="true">›</span></summary>
       <div class="foldBody">
+        <div class="row spread" style="margin-bottom:12px"><span class="small muted" id="healthSyncNote"></span>
+        <button class="btn secondary" id="syncHealth" type="button">↻ Sync now</button></div>
         <div id="recoverySection"></div>
       </div>
     </details>
@@ -920,7 +922,7 @@ input,select,textarea{font-size:18px}
 
   <section class="tabPage hidden" id="tab-form">
     <div class="card">
-      <h2>Exercise library · 3D form</h2><p class="small muted">Design v19.6</p>
+      <h2>Exercise library · 3D form</h2><p class="small muted">Design v19.7</p>
       <p class="sub">680 exercises in 3D (TalktoFit, MIT), grouped by main muscle. Search, tap one, turn the body, compare correct vs common-mistake form.</p>
       <input id="libSearch" type="search" placeholder="Search — try lat pull, hammer, glute">
       <div class="chips" id="libChips" style="margin-top:14px"></div>
@@ -971,7 +973,7 @@ input,select,textarea{font-size:18px}
     </div>
   </section>
 
-  <footer>Design v19.6 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v19.7 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -2427,5 +2429,14 @@ function match3d(name){if(!libCatalog)return null;
   for(const e of libCatalog){const theirs=norm(e.name);const hit=theirs.filter(w=>mine.has(w)).length;
     const sc=hit/Math.max(theirs.length,1);if(sc>score){score=sc;best=e}}
   return score>=0.6?best:null}
+
+$("#syncHealth").onclick=async()=>{const b=$("#syncHealth");b.disabled=true;b.textContent="Syncing…";
+  try{healthData=JSON.parse(await fetchPrivateFile("health.json"));renderRecovery();paintHealthNote();
+    toast("Recovery synced · data as of "+new Date(healthData.updatedAt).toLocaleString())}
+  catch(e){toast("Sync failed: "+e.message,true)}
+  b.disabled=false;b.textContent="↻ Sync now"};
+function paintHealthNote(){const el=$("#healthSyncNote");if(!el)return;
+  el.textContent=healthData?.updatedAt?("Apple Health as of "+new Date(healthData.updatedAt).toLocaleString()+" · auto-syncs each morning"):"No Apple Health data loaded yet"}
+paintHealthNote();
 </script></body>
 </html>
