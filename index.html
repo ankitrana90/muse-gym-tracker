@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v21">
+<html lang="en" data-version="design-v21.1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -782,6 +782,10 @@ h2{font-size:26px!important;letter-spacing:-.015em}
 .dotGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .dotGrid i{aspect-ratio:1;border-radius:50%;background:#26262b;display:block}
 .dotGrid i.on{background:#3ddc68}.dotGrid i.cardio{background:#0a84ff}
+
+.seg{display:flex;background:#26262b;border-radius:999px;padding:4px;margin:16px 0}
+.seg button{flex:1;border:0;background:transparent;color:#fff;font-size:16px;font-weight:650;padding:11px;border-radius:999px;cursor:pointer}
+.seg button.active{background:#4a4a52}
 </style>
 </head>
 <body>
@@ -954,7 +958,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
 
   <section class="tabPage hidden" id="tab-form">
     <div class="card">
-      <h2>Exercise library · 3D form</h2><p class="small muted">Design v21</p>
+      <h2>Exercise library · 3D form</h2><p class="small muted">Design v21.1</p>
       <p class="sub">680 exercises in 3D (TalktoFit, MIT), grouped by main muscle. Search, tap one, turn the body, compare correct vs common-mistake form.</p>
       <input id="libSearch" type="search" placeholder="Search — try lat pull, hammer, glute">
       <div class="chips" id="libChips" style="margin-top:14px"></div>
@@ -1005,7 +1009,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
     </div>
   </section>
 
-  <footer>Design v21 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v21.1 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -1480,22 +1484,30 @@ function renderSummary(){
     ${(()=>{const now=new Date(),y=now.getFullYear(),m=now.getMonth();
       const daySets={};rows.forEach(r=>{const k=isoDate(r.dateObj);daySets[k]=(daySets[k]||0)+1});
       const cardioDays=new Set(rows.filter(r=>r.category==="cardio").map(r=>isoDate(r.dateObj)));
-      const cum=(yy,mm)=>{let c=0;const out=[];const dim=new Date(Date.UTC(yy,mm+1,0)).getUTCDate();
-        for(let d=1;d<=dim;d++){c+=daySets[isoDate(new Date(Date.UTC(yy,mm,d)))]||0;out.push(c)}return out};
-      const cur=cum(y,m),prev=cum(m===0?y-1:y,m===0?11:m-1);
-      const maxV=Math.max(...cur,...prev,1),W=320,H=110;
-      const pts=a=>a.map((v,i)=>`${(i/(a.length-1)*W).toFixed(1)},${(H-v/maxV*(H-8)).toFixed(1)}`).join(" ");
+      const period=window.heroPeriod||"Monthly";
+      const series=(start,days)=>{let c=0;const out=[];for(let i=0;i<days;i++){const d=new Date(start.getTime()+i*DAY);c+=daySets[isoDate(d)]||0;out.push(c)}return out};
+      let cur,prev,curLabel,prevLabel;
+      if(period==="Weekly"){const mon=new Date(Date.UTC(y,m,now.getDate()-((now.getDay()+6)%7)));
+        cur=series(mon,7);prev=series(new Date(mon.getTime()-7*DAY),7);curLabel="this week";prevLabel="prev. week"}
+      else if(period==="Yearly"){const dim=(y%4===0&&y%100!==0)||y%400===0?366:365;
+        cur=series(new Date(Date.UTC(y,0,1)),dim);prev=series(new Date(Date.UTC(y-1,0,1)),365);curLabel=String(y);prevLabel=String(y-1)}
+      else{const dim=new Date(Date.UTC(y,m+1,0)).getUTCDate(),pm=m===0?11:m-1,py=m===0?y-1:y;
+        cur=series(new Date(Date.UTC(y,m,1)),dim);prev=series(new Date(Date.UTC(py,pm,1)),new Date(Date.UTC(py,pm+1,0)).getUTCDate());
+        curLabel=now.toLocaleDateString("en-GB",{month:"long"});prevLabel="prev. month"}
+      const maxV=Math.max(...cur,...prev,1),W=320,H=170;
+      const pts=a=>a.map((v,i)=>`${(i/(a.length-1)*W).toFixed(1)},${(H-v/maxV*(H-10)).toFixed(1)}`).join(" ");
       const workoutDaysYear=new Set(rows.filter(r=>r.dateObj.getUTCFullYear()===y).map(r=>isoDate(r.dateObj))).size;
       const monthName=now.toLocaleDateString("en-GB",{month:"long"});
       return `<div class="peakHero">
-        <div style="color:#9a9aa3;font-size:16px">Total sets · ${monthName}</div>
+        <div class="seg">${["Weekly","Monthly","Yearly"].map(p=>`<button class="${(window.heroPeriod||"Monthly")===p?"active":""}" onclick="window.heroPeriod='${p}';renderSummary()">${p}</button>`).join("")}</div>
+        <div style="color:#9a9aa3;font-size:16px">Total sets · ${curLabel}</div>
         <div class="big">${cur.at(-1)}<small> sets</small></div>
-        <div class="vs">vs prev. month · ${prev.at(-1)} sets ${cur.at(-1)>=prev.at(-1)?"↗":"↘"}</div>
+        <div class="vs">vs ${prevLabel} · ${prev.at(-1)} sets ${cur.at(-1)>=prev.at(-1)?"↗":"↘"}</div>
         <svg viewBox="0 0 ${W} ${H}" style="width:100%;margin-top:14px" aria-hidden="true">
           <polygon points="0,${H} ${pts(cur)} ${W},${H}" fill="rgba(61,220,104,.16)"/>
           <polyline points="${pts(prev)}" fill="none" stroke="#6e6e76" stroke-width="2"/>
           <polyline points="${pts(cur)}" fill="none" stroke="#3ddc68" stroke-width="2.5"/></svg>
-        <div class="vs"><span style="color:#3ddc68">●</span> This month &nbsp; <span style="color:#6e6e76">●</span> Last month</div>
+        <div class="vs"><span style="color:#3ddc68">●</span> This period &nbsp; <span style="color:#6e6e76">●</span> Last period</div>
         <div style="margin-top:22px;color:#9a9aa3;font-size:16px">In ${y}, your workout record shows</div>
         <div class="big" style="color:#fff">${workoutDaysYear}<small> days</small></div>
         <div class="dotYear">${Array.from({length:12},(_,mm)=>{
