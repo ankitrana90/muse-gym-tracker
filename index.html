@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v21.2">
+<html lang="en" data-version="design-v21.3">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -964,7 +964,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
 
   <section class="tabPage hidden" id="tab-form">
     <div class="card">
-      <h2>Exercise library · 3D form</h2><p class="small muted">Design v21.2</p>
+      <h2>Exercise library · 3D form</h2><p class="small muted">Design v21.3</p>
       <p class="sub">680 exercises in 3D (TalktoFit, MIT), grouped by main muscle. Search, tap one, turn the body, compare correct vs common-mistake form.</p>
       <input id="libSearch" type="search" placeholder="Search — try lat pull, hammer, glute">
       <div class="chips" id="libChips" style="margin-top:14px"></div>
@@ -1015,7 +1015,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
     </div>
   </section>
 
-  <footer>Design v21.2 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v21.3 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -2014,7 +2014,7 @@ $("#saveDay").onclick=async()=>{
       method:"PUT",body:JSON.stringify({message:`Log workout ${$("#logDate").value}`,branch,sha:file.sha,
         content:btoa(unescape(encodeURIComponent(csv)))})});
     rawRows=parseCSV(csv);rows=normaliseRows(rawRows);buildModel();renderAll();setLogDate($("#logDate").value);
-    toast("Saved — exercise.csv updated on GitHub");
+    toast("Saved — exercise.csv updated on GitHub");celebrate();
   }catch(err){toast(`Save failed: ${err.message}`,true)}
   finally{btn.disabled=false;btn.textContent="Save day to GitHub"}
 };
@@ -2538,5 +2538,16 @@ $("#syncHealth").onclick=async()=>{const b=$("#syncHealth");b.disabled=true;b.te
 function paintHealthNote(){const el=$("#healthSyncNote");if(!el)return;
   el.textContent=healthData?.updatedAt?("Apple Health as of "+new Date(healthData.updatedAt).toLocaleString()+" · auto-syncs each morning"):"No Apple Health data loaded yet"}
 paintHealthNote();
+
+// Zen habit UI pass: foldable sections remember state; saving a day celebrates visibly
+document.querySelectorAll("details.fold").forEach((d,i)=>{
+  const key="gym-fold-"+i,saved=localStorage.getItem(key);
+  if(saved!==null)d.open=saved==="1";
+  d.addEventListener("toggle",()=>localStorage.setItem(key,d.open?"1":"0"))});
+function celebrate(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const c=document.createElement("div");c.textContent="✓";
+  c.style.cssText="position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:99;width:64px;height:64px;border-radius:50%;background:#22a37a;color:#fff;font-size:34px;display:grid;place-items:center;box-shadow:0 12px 32px rgba(34,163,122,.45);transition:all .55s cubic-bezier(.2,1.4,.4,1)";
+  document.body.appendChild(c);requestAnimationFrame(()=>{c.style.transform="translateX(-50%) translateY(-26px) scale(1.12)";c.style.opacity="0"});
+  setTimeout(()=>c.remove(),650)}
 </script></body>
 </html>
