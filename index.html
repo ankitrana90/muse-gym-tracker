@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v21.4">
+<html lang="en" data-version="design-v21.5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -964,7 +964,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
 
   <section class="tabPage hidden" id="tab-form">
     <div class="card">
-      <h2>Exercise library · 3D form</h2><p class="small muted">Design v21.4</p>
+      <h2>Exercise library · 3D form</h2><p class="small muted">Design v21.5</p>
       <p class="sub">680 exercises in 3D (TalktoFit, MIT), grouped by main muscle. Search, tap one, turn the body, compare correct vs common-mistake form.</p>
       <input id="libSearch" type="search" placeholder="Search — try lat pull, hammer, glute">
       <div class="chips" id="libChips" style="margin-top:14px"></div>
@@ -1015,7 +1015,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
     </div>
   </section>
 
-  <footer>Design v21.4 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v21.5 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -1484,7 +1484,8 @@ function renderSummary(){
     chg<-3?`Not right now — the typical exercise is down ${fmt(Math.abs(chg),1)}% versus the previous 8 weeks.`:
     "You are broadly holding strength. Small, consistent weight or rep increases are the next lever.";
   const weakest=[...o.cats].sort((a,b)=>a.index-b.index)[0];
-  $("#dataMeta").textContent=`${fmt(rows.length)} sets · ${fmt(o.cons.total)} workout days · ${niceDate(rows[0].dateObj)} to ${niceDate(asOf)} · last workout ${o.cons.sinceLast===0?"today":o.cons.sinceLast+" day(s) ago"}`;
+  {const ago=Math.round((parseISO(isoDate(new Date()))-asOf)/DAY);
+  $("#dataMeta").textContent=`${fmt(rows.length)} sets · ${fmt(o.cons.total)} workout days · ${niceDate(rows[0].dateObj)} to ${niceDate(asOf)} · last workout ${ago===0?"today":ago===1?"yesterday":ago+" days ago ("+niceDate(asOf)+")"}`;}
   const ringC=2*Math.PI*54,ringFrac=clamp(o.composite/200,0,1);
   $("#summaryCard").innerHTML=`
     ${(()=>{const now=new Date(),y=now.getFullYear(),m=now.getMonth();
