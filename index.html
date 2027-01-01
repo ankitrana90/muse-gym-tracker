@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v21.5">
+<html lang="en" data-version="design-v22">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -964,7 +964,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
 
   <section class="tabPage hidden" id="tab-form">
     <div class="card">
-      <h2>Exercise library · 3D form</h2><p class="small muted">Design v21.5</p>
+      <h2>Exercise library · 3D form</h2><p class="small muted">Design v22</p>
       <p class="sub">680 exercises in 3D (TalktoFit, MIT), grouped by main muscle. Search, tap one, turn the body, compare correct vs common-mistake form.</p>
       <input id="libSearch" type="search" placeholder="Search — try lat pull, hammer, glute">
       <div class="chips" id="libChips" style="margin-top:14px"></div>
@@ -1015,7 +1015,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
     </div>
   </section>
 
-  <footer>Design v21.5 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v22 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -1197,6 +1197,8 @@ function recoverySummary(){
   return {updatedAt:healthData.updatedAt,lastSleepHrs:sleepHrs(lastSleep),lastSleepQuality:lastSleep?.quality_score,
     sleepAvg7:sleep.slice(-7).length?sleep.slice(-7).reduce((a,s)=>a+sleepHrs(s),0)/sleep.slice(-7).length:NaN,
     restingHr:avg(last7,"resting_hr_average_bpm"),hrv:avg(last7,"heart_rate_variability_ms"),
+    baseline28:{restingHr:avg(days.slice(-28),"resting_hr_average_bpm"),hrv:avg(days.slice(-28),"heart_rate_variability_ms"),
+      sleepHrs:sleep.slice(-28).length?sleep.slice(-28).reduce((a,s)=>a+sleepHrs(s),0)/sleep.slice(-28).length:NaN},
     steps:avg(last7,"step_count"),activeKcal:avg(last7,"active_energy_burned_kcal"),
     exerciseMin:avg(last7,"apple_exercise_time_sum"),spo2:avg(last7,"oxygen_saturation_average"),
     workouts:(healthData.workouts||[]).slice(-10).map(w=>{const e=effortOf(w);return{type:w.workout_type,start:w.start_datetime,
@@ -2032,13 +2034,20 @@ function snapshotStats(){
     categoryIndex:Object.fromEntries(o.cats.map(x=>[x.cat,+x.index.toFixed(1)])),
     setsPerWeekByCategory:Object.fromEntries(Object.entries(sets.byCategory).map(([k,v])=>[k,+v.toFixed(1)]))};
 }
-function recentHistory(days=21){
-  const from=addDays(maxDate(),-days),byDay=new Map();
+function recentHistory(days=14){
+  const from=addDays(parseISO(isoDate(new Date())),-days),byDay=new Map();
   for(const r of rows.filter(r=>r.dateObj>from)){
     const k=isoDate(r.dateObj);if(!byDay.has(k))byDay.set(k,{});
-    const day=byDay.get(k);day[r.exercise]=(day[r.exercise]||0)+1;
+    const day=byDay.get(k);(day[r.exercise]=day[r.exercise]||[]).push(
+      r.category==="cardio"?{minutes:r.time?+(r.time/60).toFixed(1):null,inclinePct:Number.isFinite(r.incline)?r.incline:null}
+      :{reps:r.reps,weightLbs:r.weight});
   }
   return [...byDay.entries()].map(([date,ex])=>({date,exercises:Object.entries(ex).map(([name,sets])=>({name,sets}))}));
+}
+function setsLast7ByMuscle(){
+  const from=addDays(parseISO(isoDate(new Date())),-7),out={};
+  rows.filter(r=>r.dateObj>from&&r.category!=="cardio").forEach(r=>out[r.category]=(out[r.category]||0)+1);
+  return out;
 }
 function cardioSummary(){
   const list=rows.filter(r=>r.category==="cardio"&&(r.distance||r.time)).slice(-6).map(r=>({
@@ -2090,7 +2099,7 @@ ${JSON.stringify(aiPayload())}`;
 }
 function workoutPayload(){
   const p=aiPayload();
-  return {asOf:p.asOf,profile:p.profile,constraints:p.constraints,stats:p.stats,
+  return {today:p.today,lastWorkoutDate:p.lastWorkoutDate,daysSinceLastWorkout:p.daysSinceLastWorkout,setsLast7ByMuscle:setsLast7ByMuscle(),profile:p.profile,constraints:p.constraints,stats:p.stats,
     categories:p.categories.map(c=>({category:c.category,percentile:c.percentile,level:c.level})),
     exercises:p.exercises.map(e=>({exercise:e.exercise,muscle:e.muscle,current3x10Eq:e.current3x10Eq,unit:e.unit,
       change8wPct:e.change8wPct,daysSinceLast:e.daysSinceLast})),
@@ -2098,60 +2107,91 @@ function workoutPayload(){
     userNoteToday:(document.querySelector("#feelNote")?.value||"").trim()||null};
 }
 function workoutPrompt(){
-  const mins=gymData.profile.sessionMinutes||45,days=gymData.profile.daysPerWeek||4;
-  return `You are an expert strength coach. Plan my next session to build strength and consistency with balanced, all-round development.
+  return `You are an expert strength coach. Plan my session for TODAY to build strength and consistency with balanced development.
 
 PRIORITY WHEN RULES CONFLICT
-1. Pain or injury  2. Recovery  3. Time limit  4. Weekly muscle balance  5. Exercise preference
+1. Pain or injury  2. Recovery  3. Time limit  4. Weekly muscle and movement balance  5. Progression  6. Preference
 
-INPUTS (in MY DATA below)
-The session is TODAY (data.today). My last workout was data.lastWorkoutDate, data.daysSinceLastWorkout days ago. Plan for today, not for the last workout day.
-Profile, category percentiles, per-exercise current 3x10-equivalent with 8-week change % and days since last, last 14 days of history (sets/reps/weight), Apple Health recovery (sleep, resting HR, HRV, recent workout HR effort), cardio history. userNoteToday is how I feel right now (soreness, pain, energy, time) and overrides every assumption below; if it is null, assume no soreness/pain and normal energy, and state that assumption. Reps-in-reserve are not tracked. Heart rate is a session-strain signal only; never let it override logged weights/reps.
+INPUTS (in MY DATA)
+today, lastWorkoutDate, daysSinceLastWorkout, profile, percentiles, per-exercise 3x10-equivalent with 8-week change and days since last, 14 days of history with per-set reps and weight, last-7-day sets per muscle, consistency, recovery with 28-day baselines, cardio history, userNoteToday.
+- userNoteToday overrides assumptions. If null, assume no pain or soreness and normal energy, and say so.
+- Heart rate signals session strain only; it never overrides logged weights or reps.
 
 DAY TYPE (decide first)
-- I train up to ${days} strength days/week, no fixed weekdays; cardio is incline walking on off days. Decide from freshness and recovery whether today is strength, cardio or rest.
-- Cardio day: cardio only, "exercises": [], no strength or abs work. Warm-up and cool-down inside ${mins} minutes. Type/speed/incline/minutes from recent cardio (typically 10% incline, ~5.2 km/h, 30-42 min) and recovery. Strength/load rules do not apply.
-- Strength day: "cardio": null. A short easy warm-up is allowed.
-- If recovery says I am not fit to train, return a rest day: "exercises": [], "cardio": null.
-
-DEFINITIONS
-- Lagging: low strength percentile. Undertrained: below weekly sets target.
-- Weekly target: 8-12 sets per major muscle.
-- Progressing: 8-week change above +2%. Flat: -2% to +2%. Declining: below -2%. Stale: not done in 21+ days.
-- Clearly recovered: no soreness/pain assumed, sleep and resting HR normal for me.
+- Up to 4 strength days per week, no fixed weekdays. Incline walking on off days.
+- Rest: not fit to train. "exercises": [], "cardio": null.
+- Cardio: 4 strength days already in the last 7, or too little is recovered. "exercises": []. 30-45 min including warm-up and cool-down, based on recent sessions.
+- Strength: otherwise. "cardio": null.
+- After 7+ days off: 2 sets per exercise, about 10% lighter.
 
 RECOVERY
-- Avoid direct work on muscles trained in the last 48 hours unless clearly recovered. Consider indirect work too.
-- Never train through pain. If little is recovered, give a shorter, lighter session or a rest day.
+- "Normal" means sleep, resting HR and HRV are close to the 28-day baseline. With no baseline, do not call them good or bad.
+- No hard direct work on a muscle trained in the last 48 hours. Count indirect work too.
+- If the last 3+ sessions were Hard, do not add sets.
 
-EXERCISES
-- Prioritise lagging and undertrained muscles, not lagging exercises.
-- Pick the most effective, safe exercise for each muscle. Prefer exercises from my history (exact names). Add a new one only to fill a clear gap or replace an unsuitable one, and say why in its note.
-- No fixed split: balance the week by freshness, lagging percentiles and weekly sets.
-- Equipment: commercial gym machines, cables, dumbbells, barbells. Nothing is off-limits unless history suggests avoidance.
+WEEKLY VOLUME AND FREQUENCY
+- Target 8-12 sets per muscle over a rolling 7 days, each trained about twice.
+- Count: chest, lats/mid-back, quads, hamstrings, glutes, calves, side delts, rear delts, biceps, triceps, abs. Minimum 4-6 for calves and rear delts.
+- Direct set = 1; clear secondary set = 0.5 (rows for biceps, presses for triceps and front delts).
+- Classify by what the exercise trains, not the app's category (reverse-grip pulldown = lats). High Knees is warm-up, not leg volume.
+- Priority: below target first, then low percentile, then longest since trained.
 
-LOAD (first matching rule, from current 3x10-equivalent)
-- New exercise: conservative trial weight, note "trial".
-- Declining: about 5% less. Stale or flat: repeat, or lighter if effort/recovery suggests.
-- Progressing: about +2.5%, only if recent reps support it.
-- weightLbs is in my logged units: dumbbell = per hand (except Goblet Squat and Overhead Tricep Extension, single dumbbell total); machine/cable = indicated stack/plate weight, no pulley correction; Plate-Loaded Incline Fly = total both plates. Barbell: use the logged weight as-is, do not add bar weight. Assisted pull-up: higher index = less assistance. 0 only for bodyweight.
-- No deload date is recorded; suggest one in the rationale only if performance and recovery both decline.
+SESSION TYPE
+Choose from freshness and weekly gaps, not a fixed rotation:
+- Upper (push + pull), Lower + abs, Push, Pull, or Full body.
+- With 3-4 days a week, prefer Upper, Lower and Full body so muscles are hit twice.
 
-ROUNDING (never round up past the intended increase; keep or round down, adjust reps)
-- Dumbbells are kg, 2.5 kg steps per hand: report weightLbs = kg x 2.205 to one decimal (e.g. 10 kg/hand = 22.1).
-- Plates/stack/barbell: 5 lb steps.
+MOVEMENT BALANCE
+- Patterns: horizontal push, vertical push, horizontal pull, vertical pull, squat or leg press, hip hinge, knee flexion, calf raise, core.
+- Over 7 days, pulling sets should be at least equal to pushing sets.
+- Upper days: pair a push and a pull; include both pull directions across the week.
+- Lower days: at least one squat/press AND one hinge (Romanian deadlift or hip thrust), plus calves if under target.
 
-SESSION (strength days)
-- 6-8 exercises, usually 3 sets of 10, compounds first.
-- ${mins} minutes total including warm-up and rest; set restSeconds realistically (60-120). Cut exercises before cutting necessary rest.
-- warmupSets 1-2 for the first compound lifts, else 0.
-- Planks/timed work: durationSeconds with reps 0.
+COMBINATION RULES
+Do:
+- Order: compounds, then isolation, then abs and forearms.
+- Superset non-competing isolation pairs (biceps + triceps, lateral raise + face pull, leg curl + calf raise) to save time. Put "SS with ..." in note.
+Avoid in one session:
+- Two near-identical movements (two upright rows, two pushdowns, two similar curls). Max 2 exercises per muscle unless it is the day's focus, and then vary angle or position.
+- Biceps or forearm work before rows and pulldowns; triceps work before presses.
+- Fatiguing abs or lower back before squats or hinges.
+- More than one upright row variation in a week if side delts are covered by lateral raises. Keep it pain-free, no higher than chest.
+
+EXERCISE CHOICE
+- Prefer my exercises (exact names). Keep the main compounds the same for 6-8 weeks so progress is measurable; rotate accessories only when stalled or uncomfortable.
+- Add a new exercise only to fill a gap (likely hinge and calves) and explain in its note.
+- Commercial gym: machines, cables, dumbbells, barbells.
+
+SETS, REPS AND PROGRESSION (double progression)
+- Main compounds: 6-10 reps, 90-120 s rest. Accessories: 8-12 reps, 60-90 s. Small isolation and abs: 10-15 reps.
+- All sets reached the top of the range with good form: go up one step and drop to the bottom of the range.
+- Otherwise: same weight, aim for 1 more rep.
+- Below the bottom of the range, or declining more than 2%: reduce one step.
+- Stale (21+ days): one step lighter on the first session back.
+- Decline over 20%: treat as possible logging or form problem; restart conservatively and note it.
+- No per-set history: use the 3x10-equivalent, rounded down to a valid step.
+- New or no data: light trial weight, note "trial".
+- Aim to finish most sets with about 1-3 reps in reserve.
+
+UNITS
+- Dumbbell = per hand, except Goblet Squat and Overhead Tricep Extension (one dumbbell, total). Cable/machine = stack or plates as shown. Plate-Loaded Incline Fly = total plates. Barbell = as logged. Assisted pull-up: higher index = less assistance. Bodyweight = 0.
+- Dumbbells move in 2.5 kg steps: weightLbs = kg x 2.205, one decimal. Plates, stack, barbell: 5 lb steps.
+
+TIME
+- 45 minutes total, including warm-up, sets, rest and changeovers.
+- Normally 6-7 exercises and 16-20 working sets. Use 8 only with supersets.
+- warmupSets 1-2 on the first compounds, else 0.
+- Estimate time from sets x (work + rest). If over 45, cut sets from the lowest priority exercise first.
+- Timed work: durationSeconds, reps 0.
+
+CHECK BEFORE ANSWERING
+Time fits; no near-duplicate exercises; push/pull and lower-body patterns respected; no recently hammered muscle; every weight is a valid step.
 
 MISSING DATA
-Choose conservatively and state the assumption. Do not invent history or unit meanings.
+Choose conservatively and state the assumption. Never invent history.
 
 OUTPUT
-Return only valid JSON. Rationale under 60 words, notes under 8 words.
+Only valid JSON. "reps" is today's target. Rationale under 60 words, notes under 8 words.
 {"title":"","focus":"","estimatedMinutes":0,"rationale":"","exercises":[{"name":"","category":"","warmupSets":0,"sets":0,"reps":0,"durationSeconds":0,"weightLbs":0,"restSeconds":0,"note":""}],"cardio":{"type":"","minutes":0,"speedKmh":0,"inclinePct":0}}
 
 MY DATA:
