@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="design-v21.3">
+<html lang="en" data-version="design-v21.4">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -964,7 +964,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
 
   <section class="tabPage hidden" id="tab-form">
     <div class="card">
-      <h2>Exercise library · 3D form</h2><p class="small muted">Design v21.3</p>
+      <h2>Exercise library · 3D form</h2><p class="small muted">Design v21.4</p>
       <p class="sub">680 exercises in 3D (TalktoFit, MIT), grouped by main muscle. Search, tap one, turn the body, compare correct vs common-mistake form.</p>
       <input id="libSearch" type="search" placeholder="Search — try lat pull, hammer, glute">
       <div class="chips" id="libChips" style="margin-top:14px"></div>
@@ -1015,7 +1015,7 @@ h2{font-size:26px!important;letter-spacing:-.015em}
     </div>
   </section>
 
-  <footer>Design v21.3 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
+  <footer>Design v21.4 · Data source: private gym-data repository (exercise.csv · gym-data.json · health.json). Saving a day commits to that repo.</footer>
 </main>
 <div id="toast" class="toast hidden"></div>
 <script>
@@ -2191,6 +2191,11 @@ const REVIEW_SCHEMA={type:"object",additionalProperties:false,
       required:["day","focus","exercises"]}},
     recommendedWorkout:WORKOUT_SCHEMA},
   required:["verdict","progressing","lagging","categoryNotes","next4Weeks","consistencyFix","plan7Day","recommendedWorkout"]};
+
+async function logFailure(kind,err){
+  try{gymData.failures=[...(gymData.failures||[]),
+    {at:new Date().toISOString(),kind,error:String(err?.message||err),appVersion:document.body.dataset.version||""}].slice(-30);
+    await saveGymData("Log AI failure")}catch{}}
 async function callClaude(prompt,maxTokens=2500,schema=null){
   if(!secrets.claudeKey)throw new Error("Add your Claude API key in Setup first");
   const body={model:AI_MODEL,max_tokens:maxTokens,
@@ -2375,7 +2380,7 @@ $("#aiButton").onclick=async()=>{
   $("#aiOutput").innerHTML=`<p class="muted">Sending a compact summary to ${AI_MODEL}…</p>`;
   try{
     let res;try{res=await callClaude(reviewPrompt(),8000,REVIEW_SCHEMA)}
-    catch(e){if(!/output space/.test(e.message))throw e;res=await callClaude(reviewPrompt()+"\nBe concise: short verdict, max 3 items per list, one sentence per category note.",12000,REVIEW_SCHEMA)}
+    catch(e){if(!/output space/.test(e.message)){await logFailure("ai-review",e);throw e}res=await callClaude(reviewPrompt()+"\nBe concise: short verdict, max 3 items per list, one sentence per category note.",12000,REVIEW_SCHEMA)}
     const {text,usage}=res;
     const review=normaliseReview(parseJsonReply(text));
     const entry={id:`review-${Date.now()}`,date:isoDate(new Date()),model:AI_MODEL,usage,stats:snapshotStats(),review};
@@ -2414,12 +2419,16 @@ $("#smartWorkout").onclick=async()=>{
 $("#aiWorkout").onclick=async()=>{
   const btn=$("#aiWorkout");btn.disabled=true;btn.textContent="Claude is planning…";
   try{
-    const {text,usage}=await callClaude(workoutPrompt(),2500,WORKOUT_SCHEMA);
+    let res;try{res=await callClaude(workoutPrompt(),6000,WORKOUT_SCHEMA)}
+    catch(e){if(!/output space/.test(e.message))throw e;
+      res=await callClaude(workoutPrompt()+"\nBe concise: rationale under 40 words, notes under 6 words.",9000,WORKOUT_SCHEMA)}
+    const {text,usage}=res;
     const rec=normaliseWorkout(parseJsonReply(text));
     gymData.latestRecommendation={...rec,date:isoDate(new Date()),source:"AI recommendation",usage};
     await saveGymData("AI workout recommendation");
     renderRecommendation();toast(`AI workout saved · cost about $${usage.costUsd.toFixed(5)}`);
   }catch(err){
+    await logFailure("ai-recommend",err);
     gymData.latestRecommendation=smartWorkout();
     renderRecommendation();
     toast(`AI recommendation failed (${err.message}) — showing Smart pick instead`,true);
